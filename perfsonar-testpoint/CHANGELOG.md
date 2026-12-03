@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.10
+
+- Serve the SINDAN textfile metrics from `/share/sindan/metrics` (`map: share`),
+  shared with the SINDAN Client add-on: its iNonius speedtest results
+  (`sindan_speedtest_*`) come out of `/node_exporter/metrics` with the Wi-Fi
+  metrics, so the archive pulls them without any change on its side.
+- SINDAN client 557614d (per-AP `sindan_wifi_neighbor_last_seen_timestamp_seconds`).
+- 0.1.9 was a test build only (speedtest and push agent in this add-on); they
+  live in the SINDAN Client add-on instead.
+
 ## 0.1.8
 
 - Keep Apache on HTTPS so Home Assistant can retain host port 80.

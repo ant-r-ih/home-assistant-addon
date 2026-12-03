@@ -42,7 +42,10 @@ Upstream installs `node_exporter` but never starts it (it relies on systemd).
 This add-on runs it under supervisord (`rootfs/node-exporter.sh`) with the same
 options, except that the systemd collector options are dropped (there is no
 systemd/dbus in the container), and with node_exporter's textfile collector
-reading `/var/lib/prometheus/node-exporter`.
+reading `/share/sindan/metrics`. That directory is shared (`map: share`)
+with the SINDAN Client add-on, whose iNonius speedtest results
+(`sindan_speedtest_*`) are thus served here too, pulled by the archive with the
+host metrics.
 
 With `wifi_exporter: true`, the supervisord program `sindan-exporter` runs
 SINDAN's `sindan_exporter.sh` (from

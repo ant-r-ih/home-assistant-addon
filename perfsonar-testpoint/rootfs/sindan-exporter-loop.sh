@@ -5,7 +5,7 @@
 # textfile directory, so the metrics are served with the host metrics on
 # https://<host>/node_exporter/metrics. Settings come from
 # /etc/default/sindan-exporter, written by run.sh from the add-on options.
-TEXTFILE_DIR=/var/lib/prometheus/node-exporter
+TEXTFILE_DIR=/share/sindan/metrics
 . /etc/default/sindan-exporter
 
 if [ "${WIFI_EXPORTER:-false}" != "true" ]; then
@@ -14,6 +14,7 @@ if [ "${WIFI_EXPORTER:-false}" != "true" ]; then
   exit 0
 fi
 
+mkdir -p "${TEXTFILE_DIR}"
 export WLAN_IF TEXTFILE_DIR
 echo "[sindan-exporter] interface ${WLAN_IF}, every ${WIFI_INTERVAL}s -> ${TEXTFILE_DIR}"
 # The interval is also the upper bound on how often a real scan is triggered.

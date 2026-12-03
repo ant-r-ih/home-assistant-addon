@@ -6,7 +6,9 @@
 # upstream perfsonar-testpoint-docker never runs it. Same options, plus:
 #   - the --collector.systemd* options are dropped: there is no systemd/dbus
 #     here, so the collector would fail on every scrape
-#   - --collector.textfile.directory for add-on metrics (SINDAN Wi-Fi exporter)
+#   - --collector.textfile.directory for SINDAN metrics: /share/sindan/metrics,
+#     shared with the SINDAN Client add-on (speedtest) and written by the
+#     Wi-Fi exporter here
 # Started as root because /etc/default/node_exporter is mode 0600 (as with
 # systemd's EnvironmentFile); node_exporter itself runs as prometheus.
 . /etc/default/node_exporter
@@ -19,6 +21,8 @@ for o in ${NODE_EXPORTER_OPTS}; do
     *) opts+=("${o}") ;;
   esac
 done
+TEXTFILE_DIR=/share/sindan/metrics
+mkdir -p "${TEXTFILE_DIR}"
 exec setpriv --reuid=prometheus --regid=prometheus --init-groups \
   /usr/bin/node_exporter "${opts[@]}" \
-  --collector.textfile.directory=/var/lib/prometheus/node-exporter
+  --collector.textfile.directory="${TEXTFILE_DIR}"
