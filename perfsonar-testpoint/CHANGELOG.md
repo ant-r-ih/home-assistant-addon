@@ -1,9 +1,16 @@
+# Changelog
+
+## 0.1.8
+
+- Keep Apache on HTTPS so Home Assistant can retain host port 80.
+- Wait for PostgreSQL recovery before starting pScheduler daemons.
+- CI builds the ARM64 image and smoke-checks the packaged tools on pull requests
+  and pushes to main; it no longer publishes to GHCR (packages cannot be public).
+
 ## 0.1.7
 
-- Publish a prebuilt ARM64 image to GHCR; HAOS installs no longer build on the SD card.
-- Add an ARM64 CI build and packaged-tool smoke test.
-
-# Changelog
+- Add version and architecture labels for prebuilt ARM64 images.
+- Document build-once distribution without a public registry.
 
 ## 0.1.6
 - Fix 0.1.5: the SINDAN Wi-Fi exporter failed with a shell syntax error and wrote no metrics.

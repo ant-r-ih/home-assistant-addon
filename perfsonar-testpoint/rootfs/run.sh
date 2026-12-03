@@ -107,6 +107,9 @@ WIFI_INTERVAL="$(get_opt '.wifi_interval' '600')"
 } > /etc/default/sindan-exporter
 log "wifi_exporter=${WIFI_EXPORTER} (interface ${WIFI_INTERFACE}, every ${WIFI_INTERVAL}s)"
 
+# HA Core owns port 80 on the host; perfSONAR serves its API over HTTPS.
+sed -i '/^[[:space:]]*Listen[[:space:]]\+80[[:space:]]*$/d' /etc/apache2/ports.conf
+
 # --- hand off to upstream supervisord (unchanged) --------------------------
 log "exec supervisord"
 exec /usr/bin/supervisord -c /etc/supervisord.conf

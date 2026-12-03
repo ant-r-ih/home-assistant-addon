@@ -112,6 +112,8 @@ VOLUME ["/var/run", "/var/lib/pgsql", "/var/log", "/etc/rsyslog.d" ]
 # Home Assistant add-on wrapper: injects HA options (psconfig_host,
 # syslog_target, wifi_*) into the config files above, then execs the same
 # supervisord command as upstream.
+COPY rootfs/wait-for-postgres.sh /usr/local/bin/wait-for-postgres.sh
+RUN chmod +x /usr/local/bin/wait-for-postgres.sh
 COPY rootfs/run.sh /run.sh
 RUN chmod +x /run.sh
 

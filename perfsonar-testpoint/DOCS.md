@@ -153,20 +153,18 @@ Based on perfsonar/perfsonar-testpoint-docker (Apache-2.0). See the bundled
 
 Maintainer: Katsushi Kobayashi &lt;ikob@riken.org&gt;
 
-## Prebuilt image distribution
+## Prebuilt image distribution (optional)
 
-Version 0.1.7 and later use `ghcr.io/ant-r-ih/perfsonar-testpoint:<version>`.
-GitHub Actions builds on a native ARM64 runner and checks packaged tools before
-publishing. Supervisor pulls the image instead of building on the device.
-Runtime options and networking are unchanged.
+Installing from this repository builds the image on the device, which takes a
+long time and writes a lot to an SD card. To avoid that, build the image once
+on an ARM64 machine (`docker build --platform linux/arm64 perfsonar-testpoint`)
+and let Supervisor pull it instead: use a copy of this add-on definition, in
+the device's local add-on directory, whose `config.yaml` adds `image:` pointing
+at a registry the device can reach, with `version` equal to the pushed tag.
+Runtime options are unchanged. A registry bound to the build machine's
+loopback and reached over an SSH reverse tunnel is enough; the tunnel is
+needed only while Supervisor installs or updates the add-on.
 
-Before merging a version bump, confirm its image was published successfully and
-make the GHCR package public in package settings. New GHCR packages may default
-to private even when the source repository is public. Test an anonymous pull.
-Never replace a published version tag; increment config.yaml's version instead.
-The workflow refuses to push over an existing tag. PR builds do not publish.
-
-For initial publication, the `prebuilt-perfsonar` branch also triggers publishing.
-After validating the package, merge the branch into main. An image build is not
-a full perfSONAR service test; validate measurement endpoints on a test device
-before fleet deployment.
+Increment the version when changing a release. The CI build's packaged-tool
+smoke check is not a full perfSONAR service test; validate measurement
+endpoints on a test device before fleet deployment.
