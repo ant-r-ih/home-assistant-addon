@@ -74,7 +74,7 @@ RUN apt-get update \
 #  - measurement Wi-Fi link (wifi_link): EAP-TLS supplicant and DHCP client,
 #    since the Home Assistant OS supplicant has no EAP.
 
-ARG SINDAN_REF=27417acc445a84b2a7c6ea4b78b6861aaf7937fb
+ARG SINDAN_REF=e0d9fbc907fd39e6af023c4808c81b25f5e20aca
 
 RUN apt-get update \
     && apt-get install -y iw wpasupplicant udhcpc nftables dbus \

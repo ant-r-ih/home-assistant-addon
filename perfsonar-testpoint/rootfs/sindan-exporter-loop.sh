@@ -15,7 +15,10 @@ if [ "${WIFI_EXPORTER:-false}" != "true" ]; then
 fi
 
 mkdir -p "${TEXTFILE_DIR}"
-export WLAN_IF TEXTFILE_DIR
+# Wi-Fi lock shared with the SINDAN Client add-on: a scan waits for (or, after
+# WLAN_LOCK_WAIT seconds, skips) a speedtest on the same radio.
+WLAN_LOCK_DIR=/share/sindan/lock
+export WLAN_IF TEXTFILE_DIR WLAN_LOCK_DIR
 echo "[sindan-exporter] interface ${WLAN_IF}, every ${WIFI_INTERVAL}s -> ${TEXTFILE_DIR}"
 # The interval is also the upper bound on how often a real scan is triggered.
 while true

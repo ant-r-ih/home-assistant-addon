@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.14
+
+- The Wi-Fi exporter holds the Wi-Fi lock in `/share/sindan/lock`, shared with
+  the SINDAN Client add-on (0.3.3): its scans no longer overlap a speedtest on
+  the same radio (a scan stalls traffic for seconds). SINDAN client e0d9fbc.
+
 ## 0.1.13
 
 - Do not declare `/var/run` as a volume: being a symlink to `/run`, it was

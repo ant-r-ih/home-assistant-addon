@@ -121,7 +121,11 @@ backups, so protect those backups (the key itself stays encrypted when
 `wifi_link_private_key_password` is set).
 
 While the interface is associated, the Wi-Fi exporter scans for real on each
-collection (a short off-channel scan every `wifi_interval` seconds).
+collection (a short off-channel scan every `wifi_interval` seconds). A scan
+stalls traffic on the link for its duration (about 3 s, RTT up twenty-fold),
+so the exporter holds the Wi-Fi lock in `/share/sindan/lock`, which the SINDAN
+Client add-on (0.3.3 or later) also holds for its scans and Wi-Fi speedtests:
+they never overlap.
 
 ## Options
 
