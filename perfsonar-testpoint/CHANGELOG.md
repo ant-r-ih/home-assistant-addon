@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.13
+
+- Do not declare `/var/run` as a volume: being a symlink to `/run`, it was
+  mounted over `/run` and hid the host D-Bus socket, so the Wi-Fi link could
+  not release its interface from NetworkManager.
+
+## 0.1.12
+
+- Measurement Wi-Fi link (`wifi_link*` options, default off): associates a
+  Wi-Fi interface with an EAP-TLS network (the Home Assistant OS supplicant
+  has no EAP) without taking the default route from the wired link: high
+  route metric, a source policy rule, an ARP filter for a shared subnet. The
+  interface is released from the host NetworkManager while the link runs
+  (`host_dbus`); certificates come from `/ssl` (`map: ssl`).
+- SINDAN client 27417ac: the Wi-Fi exporter scans for real while the
+  interface is associated (it reported only the current AP before).
+
 ## 0.1.11
 
 - Add a metrics push agent (`push_*` options, default off) for testpoints the

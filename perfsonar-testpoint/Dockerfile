@@ -71,11 +71,13 @@ RUN apt-get update \
 #  - run perfSONAR's own node_exporter (host metrics; upstream never starts it)
 #  - SINDAN Wi-Fi exporter (non-aggressive neighbour scan only), feeding
 #    node_exporter's textfile collector. Pinned to a sindan-client commit.
+#  - measurement Wi-Fi link (wifi_link): EAP-TLS supplicant and DHCP client,
+#    since the Home Assistant OS supplicant has no EAP.
 
-ARG SINDAN_REF=557614de0bce2b393327a16603b441eeb5b14ec8
+ARG SINDAN_REF=27417acc445a84b2a7c6ea4b78b6861aaf7937fb
 
 RUN apt-get update \
-    && apt-get install -y iw \
+    && apt-get install -y iw wpasupplicant udhcpc nftables dbus \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
@@ -89,8 +91,11 @@ RUN mkdir -p /opt/sindan /var/lib/prometheus/node-exporter \
 COPY rootfs/node-exporter.sh /usr/local/bin/node-exporter.sh
 COPY rootfs/sindan-exporter-loop.sh /usr/local/bin/sindan-exporter-loop.sh
 COPY rootfs/metrics-push-agent.sh /usr/local/bin/metrics-push-agent.sh
+COPY rootfs/wifi-link.sh /usr/local/bin/wifi-link.sh
+COPY rootfs/wifi-link-udhcpc.sh /usr/local/bin/wifi-link-udhcpc.sh
 RUN chmod +x /usr/local/bin/node-exporter.sh /usr/local/bin/sindan-exporter-loop.sh \
-             /usr/local/bin/metrics-push-agent.sh
+             /usr/local/bin/metrics-push-agent.sh /usr/local/bin/wifi-link.sh \
+             /usr/local/bin/wifi-link-udhcpc.sh
 
 # -----------------------------------------------------------------------------
 
@@ -108,8 +113,10 @@ ADD supervisord.conf /etc/supervisord.conf
 # ntp: 123 (udp)
 EXPOSE 123/udp 443 861 862 5000 5001 5101 5201 5890-5900 8760-9960/tcp 8760-9960/udp 18760-19960/tcp 18760-19960/udp
 
-# add pid directory, logging, and postgres directory
-VOLUME ["/var/run", "/var/lib/pgsql", "/var/log", "/etc/rsyslog.d" ]
+# add logging and postgres directory. Not /var/run (upstream has it): /var/run
+# is a symlink to /run, so that volume would be mounted over /run and hide the
+# host D-Bus socket (/run/dbus, host_dbus) the Wi-Fi link needs.
+VOLUME ["/var/lib/pgsql", "/var/log", "/etc/rsyslog.d" ]
 
 # -----------------------------------------------------------------------------
 # Home Assistant add-on wrapper: injects HA options (psconfig_host,

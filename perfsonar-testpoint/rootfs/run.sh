@@ -10,6 +10,7 @@
 #                      default port 514). Empty => no forwarding.
 #   wifi_*          -> /etc/default/sindan-exporter (SINDAN Wi-Fi exporter)
 #   push_*          -> /etc/default/metrics-push-agent + /etc/metrics-push-agent/auth
+#   wifi_link*      -> /etc/default/wifi-link + /etc/wifi-link/wpa_supplicant.conf
 set -euo pipefail
 
 OPTIONS_FILE="/data/options.json"
@@ -135,6 +136,67 @@ install -d -m 700 /etc/metrics-push-agent
     > /etc/metrics-push-agent/auth )
 unset PUSH_PASSWORD
 log "push_agent=${PUSH_AGENT} (${PUSH_URL:-<no url>} as '${PUSH_META_ID:-<no id>}', user '${PUSH_USER:-<none>}', every ${PUSH_INTERVAL}s)"
+
+# --- measurement Wi-Fi link (EAP-TLS) --------------------------------------
+# Settings for the supervisord program "wifi-link". Certificates and the key
+# are read from /ssl (map: ssl); the supplicant configuration holds the key
+# password and is root-only. Values with a double quote or a newline cannot
+# be written into wpa_supplicant.conf and disable the link.
+WIFI_LINK="$(get_opt '.wifi_link' 'false')"
+WL_IFACE="$(get_opt '.wifi_link_interface' 'wlan0')"
+WL_SSID="$(get_opt '.wifi_link_ssid' '')"
+WL_IDENTITY="$(get_opt '.wifi_link_identity' '')"
+WL_CA="$(get_opt '.wifi_link_ca_cert' '')"
+WL_CERT="$(get_opt '.wifi_link_client_cert' '')"
+WL_KEY="$(get_opt '.wifi_link_private_key' '')"
+WL_KEYPW="$(get_opt '.wifi_link_private_key_password' '')"
+WL_DOMAIN="$(get_opt '.wifi_link_domain_suffix_match' '')"
+WL_METRIC="$(get_opt '.wifi_link_metric' '600')"
+WL_TABLE="$(get_opt '.wifi_link_table' '600')"
+{
+  printf 'WIFI_LINK=%q\n' "${WIFI_LINK}"
+  printf 'IFACE=%q\n' "${WL_IFACE}"
+  printf 'SSID=%q\n' "${WL_SSID}"
+  printf 'METRIC=%q\n' "${WL_METRIC}"
+  printf 'TABLE=%q\n' "${WL_TABLE}"
+} > /etc/default/wifi-link
+install -d -m 700 /etc/wifi-link
+rm -f /etc/wifi-link/wpa_supplicant.conf
+if [ "${WIFI_LINK}" = "true" ]; then
+  wl_err=""
+  nl=$'\n'
+  for v in "${WL_SSID}" "${WL_IDENTITY}" "${WL_CA}" "${WL_CERT}" "${WL_KEY}" "${WL_KEYPW}" "${WL_DOMAIN}"; do
+    case "$v" in *\"*|*"${nl}"*) wl_err="a value contains a double quote or a newline" ;; esac
+  done
+  if [ -z "${WL_SSID}" ] || [ -z "${WL_IDENTITY}" ] || [ -z "${WL_CA}" ] || [ -z "${WL_CERT}" ] || [ -z "${WL_KEY}" ]; then
+    wl_err="wifi_link_ssid, _identity, _ca_cert, _client_cert and _private_key are required"
+  fi
+  for f in "${WL_CA}" "${WL_CERT}" "${WL_KEY}"; do
+    if [ -n "$f" ] && [ ! -r "/ssl/$f" ]; then wl_err="/ssl/$f is not readable"; fi
+  done
+  if [ -n "${wl_err}" ]; then
+    log "wifi_link: ${wl_err}; link not started"
+  else
+    ( umask 077; {
+        echo "ctrl_interface=/run/wifi-link/ctrl"
+        echo "network={"
+        echo "    ssid=\"${WL_SSID}\""
+        echo "    key_mgmt=WPA-EAP"
+        echo "    eap=TLS"
+        echo "    identity=\"${WL_IDENTITY}\""
+        echo "    ca_cert=\"/ssl/${WL_CA}\""
+        echo "    client_cert=\"/ssl/${WL_CERT}\""
+        echo "    private_key=\"/ssl/${WL_KEY}\""
+        if [ -n "${WL_KEYPW}" ]; then echo "    private_key_passwd=\"${WL_KEYPW}\""; fi
+        if [ -n "${WL_DOMAIN}" ]; then echo "    domain_suffix_match=\"${WL_DOMAIN}\""; fi
+        echo "}"
+      } > /etc/wifi-link/wpa_supplicant.conf )
+    log "wifi_link: ${WL_IFACE} -> '${WL_SSID}' as '${WL_IDENTITY}' (CA /ssl/${WL_CA}, server name ${WL_DOMAIN:-not checked}), metric ${WL_METRIC}, table ${WL_TABLE}"
+  fi
+else
+  log "wifi_link=false"
+fi
+unset WL_KEYPW
 
 # HA Core owns port 80 on the host; perfSONAR serves its API over HTTPS.
 sed -i '/^[[:space:]]*Listen[[:space:]]\+80[[:space:]]*$/d' /etc/apache2/ports.conf

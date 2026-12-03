@@ -90,6 +90,39 @@ write-only: index into `prometheus_*` only (cluster permission
 The push mode is a stopgap until perfSONAR itself can push host metrics
 (it only pulls them today, while pScheduler pushes measurement results).
 
+## Measurement Wi-Fi link (EAP-TLS)
+
+With `wifi_link: true` the supervisord program `wifi-link` associates
+`wifi_link_interface` with an 802.1X network using EAP-TLS, for measurements
+over Wi-Fi (for example SINDAN's speedtest bound to that interface). The wired
+link stays the host's default route. Home Assistant OS cannot do this itself:
+its wpa_supplicant is built without EAP, so the supplicant and a DHCP client
+run in this add-on, and the interface is released from the host's
+NetworkManager (`host_dbus`) while the program runs and handed back when it
+stops.
+
+On a DHCP lease the program sets:
+
+- the address and a default route with metric `wifi_link_metric` (default
+  600), so the wired link (metric 100) stays preferred;
+- a policy rule `from <wifi address> lookup <wifi_link_table>` with the
+  Wi-Fi default route in that table, so traffic bound to the Wi-Fi address
+  (`iperf3 -B`, `owping -S`, ...) leaves over Wi-Fi; traffic bound to the
+  interface (`inonius_v3cli -i`, `ping -I`) does anyway;
+- an ARP filter (nftables table `arp wifi_link`): the Wi-Fi interface answers
+  ARP only for its own address and the others not for it. This matters when
+  both links land in the same subnet (dynamic VLAN); sysctls such as
+  `arp_ignore` are read-only in an add-on.
+
+DNS is not changed. Put the CA certificate, the client certificate and the
+private key under Home Assistant's `/ssl` (e.g. `/ssl/wifi/`, root-only); the
+options take paths relative to `/ssl`. `/ssl` is included in Home Assistant
+backups, so protect those backups (the key itself stays encrypted when
+`wifi_link_private_key_password` is set).
+
+While the interface is associated, the Wi-Fi exporter scans for real on each
+collection (a short off-channel scan every `wifi_interval` seconds).
+
 ## Options
 
 ### `psconfig_host`
@@ -148,6 +181,39 @@ certificate.
 ### `push_interval`
 
 Seconds between pushes (default `60`, minimum `10`).
+
+### `wifi_link`
+
+`true` runs the measurement Wi-Fi link (default `false`).
+
+### `wifi_link_interface`
+
+Interface to associate (default `wlan0`).
+
+### `wifi_link_ssid` / `wifi_link_identity`
+
+SSID of the 802.1X network and the EAP identity (usually the certificate's
+user name).
+
+### `wifi_link_ca_cert` / `wifi_link_client_cert` / `wifi_link_private_key`
+
+PEM files relative to `/ssl`: the CA that signed the RADIUS server's
+certificate, the client certificate and its private key.
+
+### `wifi_link_private_key_password`
+
+Password of the private key, if it is encrypted. Written only to a root-only
+file in the container, never logged.
+
+### `wifi_link_domain_suffix_match`
+
+Expected name of the RADIUS server certificate (e.g. `radius.example.org`).
+Recommended; empty checks only the CA.
+
+### `wifi_link_metric` / `wifi_link_table`
+
+Route metric of the Wi-Fi routes (default `600`; keep it above the wired
+link's) and the policy routing table (default `600`; not 253-255).
 
 ## Ports
 

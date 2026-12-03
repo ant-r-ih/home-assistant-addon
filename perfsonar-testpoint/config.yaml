@@ -1,7 +1,7 @@
 # Home Assistant add-on: perfSONAR Testpoint
 # Docs: https://developers.home-assistant.io/docs/add-ons/configuration
 name: perfSONAR Testpoint
-version: "0.1.11"
+version: "0.1.13"
 slug: perfsonar_testpoint
 description: >-
   perfSONAR 5.x testpoint (pScheduler, OWAMP, TWAMP, iperf3, ...) packaged as a
@@ -18,6 +18,10 @@ arch:
 # upstream `network_mode: host`).
 host_network: true
 
+# The measurement Wi-Fi link (wifi_link) releases its interface from the
+# host's NetworkManager over the host D-Bus.
+host_dbus: true
+
 # Raw sockets + timing for active measurement tools.
 privileged:
   - NET_ADMIN
@@ -29,6 +33,8 @@ map:
   # /share/sindan/metrics: Prometheus textfile metrics, shared with the
   # SINDAN Client add-on (iNonius speedtest) and served by node_exporter.
   - share:rw
+  # /ssl: certificates and key of the measurement Wi-Fi link (wifi_link).
+  - ssl:ro
 
 startup: services
 boot: auto
@@ -61,6 +67,11 @@ ports_description:
 #   push_user / push_password : write-only archive account.
 #   push_insecure : skip TLS verification (self-signed archive certificate).
 #   push_interval : seconds between pushes.
+#   wifi_link     : associate wifi_link_interface with an EAP-TLS network for
+#                   measurements; it never becomes the default route.
+#   wifi_link_*   : interface, SSID, identity, certificate/key paths relative
+#                   to /ssl, key password, server name check, route metric
+#                   and policy routing table.
 options:
   psconfig_host: ""
   syslog_target: ""
@@ -74,6 +85,17 @@ options:
   push_password: ""
   push_insecure: true
   push_interval: 60
+  wifi_link: false
+  wifi_link_interface: wlan0
+  wifi_link_ssid: ""
+  wifi_link_identity: ""
+  wifi_link_ca_cert: ""
+  wifi_link_client_cert: ""
+  wifi_link_private_key: ""
+  wifi_link_private_key_password: ""
+  wifi_link_domain_suffix_match: ""
+  wifi_link_metric: 600
+  wifi_link_table: 600
 
 schema:
   psconfig_host: "str?"
@@ -88,3 +110,14 @@ schema:
   push_password: "password?"
   push_insecure: bool
   push_interval: "int(10,)"
+  wifi_link: bool
+  wifi_link_interface: str
+  wifi_link_ssid: "str?"
+  wifi_link_identity: "str?"
+  wifi_link_ca_cert: "str?"
+  wifi_link_client_cert: "str?"
+  wifi_link_private_key: "str?"
+  wifi_link_private_key_password: "password?"
+  wifi_link_domain_suffix_match: "str?"
+  wifi_link_metric: "int(1,)"
+  wifi_link_table: "int(1,)"
