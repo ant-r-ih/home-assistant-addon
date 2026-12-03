@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.11
+
+- Add a metrics push agent (`push_*` options, default off) for testpoints the
+  archive cannot poll: it scrapes the local node_exporter (host metrics plus the
+  SINDAN textfile metrics) and writes them into the archive's OpenSearch
+  (`prometheus_node`) in the shape of the archive's own pull, spooling under
+  `/data` while the archive is unreachable. A stopgap until perfSONAR can push
+  host metrics itself; it moved here from the SINDAN Client add-on.
+
 ## 0.1.10
 
 - Serve the SINDAN textfile metrics from `/share/sindan/metrics` (`map: share`),

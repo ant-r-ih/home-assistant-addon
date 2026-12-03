@@ -9,6 +9,7 @@
 #   syslog_target   -> /etc/rsyslog.conf forwarding rule (host[:port], UDP,
 #                      default port 514). Empty => no forwarding.
 #   wifi_*          -> /etc/default/sindan-exporter (SINDAN Wi-Fi exporter)
+#   push_*          -> /etc/default/metrics-push-agent + /etc/metrics-push-agent/auth
 set -euo pipefail
 
 OPTIONS_FILE="/data/options.json"
@@ -106,6 +107,34 @@ WIFI_INTERVAL="$(get_opt '.wifi_interval' '600')"
   printf 'WIFI_INTERVAL=%q\n' "${WIFI_INTERVAL}"
 } > /etc/default/sindan-exporter
 log "wifi_exporter=${WIFI_EXPORTER} (interface ${WIFI_INTERFACE}, every ${WIFI_INTERVAL}s)"
+
+# --- metrics push agent -----------------------------------------------------
+# Settings for the supervisord program "metrics-push-agent". The credentials
+# go to a root-only file, not to the environment or the log. The spool lives
+# under /data so undelivered batches survive add-on restarts.
+PUSH_AGENT="$(get_opt '.push_agent' 'false')"
+PUSH_URL="$(get_opt '.push_url' '')"
+PUSH_META_ID="$(get_opt '.push_meta_id' '')"
+PUSH_USER="$(get_opt '.push_user' '')"
+PUSH_PASSWORD="$(get_opt '.push_password' '')"
+# Not get_opt: "// empty" would turn an explicit false into the default true.
+PUSH_INSECURE="$(jq -r '.push_insecure | if . == null then true else . end' "${OPTIONS_FILE}" 2>/dev/null || echo true)"
+PUSH_INTERVAL="$(get_opt '.push_interval' '60')"
+{
+  printf 'PUSH_AGENT=%q\n' "${PUSH_AGENT}"
+  printf 'PUSH_SCRAPE_URL=%q\n' "http://localhost:9100/metrics"
+  printf 'PUSH_OS_URL=%q\n' "${PUSH_URL}"
+  printf 'PUSH_META_ID=%q\n' "${PUSH_META_ID}"
+  printf 'PUSH_OS_INSECURE=%q\n' "$([ "${PUSH_INSECURE}" = "true" ] && echo yes || echo no)"
+  printf 'PUSH_INTERVAL=%q\n' "${PUSH_INTERVAL}"
+  printf 'PUSH_SPOOL_DIR=%q\n' "/data/metrics-push-spool"
+} > /etc/default/metrics-push-agent
+install -d -m 700 /etc/metrics-push-agent
+# Empty when no user is set: the agent then sends no Authorization header.
+( umask 077; { [ -n "${PUSH_USER}" ] && printf '%s:%s\n' "${PUSH_USER}" "${PUSH_PASSWORD}"; true; } \
+    > /etc/metrics-push-agent/auth )
+unset PUSH_PASSWORD
+log "push_agent=${PUSH_AGENT} (${PUSH_URL:-<no url>} as '${PUSH_META_ID:-<no id>}', user '${PUSH_USER:-<none>}', every ${PUSH_INTERVAL}s)"
 
 # HA Core owns port 80 on the host; perfSONAR serves its API over HTTPS.
 sed -i '/^[[:space:]]*Listen[[:space:]]\+80[[:space:]]*$/d' /etc/apache2/ports.conf

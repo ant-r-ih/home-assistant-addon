@@ -1,7 +1,7 @@
 # Home Assistant add-on: perfSONAR Testpoint
 # Docs: https://developers.home-assistant.io/docs/add-ons/configuration
 name: perfSONAR Testpoint
-version: "0.1.10"
+version: "0.1.11"
 slug: perfsonar_testpoint
 description: >-
   perfSONAR 5.x testpoint (pScheduler, OWAMP, TWAMP, iperf3, ...) packaged as a
@@ -54,12 +54,26 @@ ports_description:
 #                   served with the host metrics at /node_exporter/metrics.
 #   wifi_interface: Wi-Fi interface to scan.
 #   wifi_interval : seconds between collections (upper bound on real scans).
+#   push_agent    : push this testpoint's host metrics (with the SINDAN ones)
+#                   to the archive's OpenSearch, for testpoints it cannot poll.
+#   push_url      : archive OpenSearch URL, e.g. https://192.0.2.1/opensearch
+#   push_meta_id  : stable id of this testpoint (meta.id in the archive).
+#   push_user / push_password : write-only archive account.
+#   push_insecure : skip TLS verification (self-signed archive certificate).
+#   push_interval : seconds between pushes.
 options:
   psconfig_host: ""
   syslog_target: ""
   wifi_exporter: false
   wifi_interface: wlan0
   wifi_interval: 600
+  push_agent: false
+  push_url: ""
+  push_meta_id: ""
+  push_user: ""
+  push_password: ""
+  push_insecure: true
+  push_interval: 60
 
 schema:
   psconfig_host: "str?"
@@ -67,3 +81,10 @@ schema:
   wifi_exporter: bool
   wifi_interface: str
   wifi_interval: "int(60,)"
+  push_agent: bool
+  push_url: "str?"
+  push_meta_id: "str?"
+  push_user: "str?"
+  push_password: "password?"
+  push_insecure: bool
+  push_interval: "int(10,)"

@@ -53,4 +53,6 @@ jobs:
             bash -n /usr/local/bin/sindan-exporter-loop.sh
             bash -n /usr/local/bin/wait-for-postgres.sh
             command -v pg_isready
+            bash -n /usr/local/bin/metrics-push-agent.sh
+            python3 -m py_compile /opt/sindan/metrics_push_agent.py
           '

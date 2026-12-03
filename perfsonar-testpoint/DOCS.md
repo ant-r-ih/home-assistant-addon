@@ -69,6 +69,27 @@ how often a real scan is triggered.
 Note that the neighbour SSIDs/BSSIDs become visible to whoever can read
 `/node_exporter/metrics`.
 
+## Pushing metrics to the archive
+
+The archive normally *pulls* these metrics (psconfig `hostmetrics`). A
+testpoint the archive cannot reach (behind NAT, a firewall) can *push* them
+instead: with `push_agent: true` the supervisord program `metrics-push-agent`
+runs SINDAN's `metrics_push_agent.py`, which scrapes the local node_exporter
+every `push_interval` seconds and writes the samples into the archive's
+OpenSearch (`prometheus_node`) in the same document shape the archive's own
+pull produces, so the same dashboards apply. It only makes outbound HTTPS
+requests to `push_url`. `@timestamp` is the scrape time on the testpoint, and
+batches that cannot be delivered are spooled under `/data` and re-sent in
+order, so an outage leaves no gap.
+
+Use either pull or push for a testpoint, not both: the two would store the
+same metrics twice under different `meta.id`s. The archive account should be
+write-only: index into `prometheus_*` only (cluster permission
+`indices:data/write/bulk`, index action group `index`).
+
+The push mode is a stopgap until perfSONAR itself can push host metrics
+(it only pulls them today, while pScheduler pushes measurement results).
+
 ## Options
 
 ### `psconfig_host`
@@ -100,6 +121,33 @@ Wi-Fi interface to scan (default `wlan0`). It does not need to be associated.
 ### `wifi_interval`
 
 Seconds between collections (default `600`, minimum `60`).
+
+### `push_agent`
+
+`true` pushes this testpoint's metrics to the archive (default `false`).
+
+### `push_url`
+
+The archive's OpenSearch URL, e.g. `https://192.0.2.1/opensearch`.
+
+### `push_meta_id`
+
+Stable id of this testpoint, stored as `meta.id` (the archive's pull uses the
+address it polls). Required for the push agent to start.
+
+### `push_user` / `push_password`
+
+The archive account. Stored in a root-only file in the container, never
+logged.
+
+### `push_insecure`
+
+`true` (default) skips TLS verification, for an archive with a self-signed
+certificate.
+
+### `push_interval`
+
+Seconds between pushes (default `60`, minimum `10`).
 
 ## Ports
 
@@ -148,6 +196,9 @@ pscheduler task throughput --dest <this-host>
   or later (it no longer has an exporter); the Wi-Fi metrics come from here.
 - **`sindan_wifi_scan_success` is 0** — check `wifi_interface` and that the
   interface is up (`iw dev`).
+- **Push agent logs `send failed (...)`** — the batches are spooled and re-sent;
+  check `push_url`, the account and that HTTPS to the archive is allowed.
+  `HTTP Error 403` means the account lacks write access to `prometheus_*`.
 
 ## Credits
 

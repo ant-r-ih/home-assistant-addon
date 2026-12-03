@@ -83,11 +83,14 @@ RUN mkdir -p /opt/sindan /var/lib/prometheus/node-exporter \
     && curl -fsSL https://github.com/ikob/sindan-client/archive/${SINDAN_REF}.tar.gz \
        | tar -xz -C /opt/sindan --strip-components=2 \
            sindan-client-${SINDAN_REF}/linux/sindan_exporter.sh \
-           sindan-client-${SINDAN_REF}/linux/sindan_func1.sh
+           sindan-client-${SINDAN_REF}/linux/sindan_func1.sh \
+           sindan-client-${SINDAN_REF}/linux/metrics_push_agent.py
 
 COPY rootfs/node-exporter.sh /usr/local/bin/node-exporter.sh
 COPY rootfs/sindan-exporter-loop.sh /usr/local/bin/sindan-exporter-loop.sh
-RUN chmod +x /usr/local/bin/node-exporter.sh /usr/local/bin/sindan-exporter-loop.sh
+COPY rootfs/metrics-push-agent.sh /usr/local/bin/metrics-push-agent.sh
+RUN chmod +x /usr/local/bin/node-exporter.sh /usr/local/bin/sindan-exporter-loop.sh \
+             /usr/local/bin/metrics-push-agent.sh
 
 # -----------------------------------------------------------------------------
 
