@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.22
+
+- The CA certificate field and DOCS say that a binary (DER) `.cer` must be
+  converted to PEM first (`openssl x509 -inform der -in file.cer`). PEAP
+  tested with eduroam (RIKEN, eduproxy.riken.jp).
+
 ## 0.1.21
 
 - Wi-Fi link: PEAP (MSCHAPv2, e.g. eduroam) besides EAP-TLS:

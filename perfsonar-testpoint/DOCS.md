@@ -229,7 +229,8 @@ user name).
 The CA that signed the RADIUS server's certificate, the client certificate
 and its private key. Paste each as PEM: the file as it is, from the
 `-----BEGIN` line to the `-----END` line (several blocks, e.g. a chain, are
-allowed). The field is a single line, not a multi-line text box, so the
+allowed; a binary DER `.cer` must be converted first with
+`openssl x509 -inform der -in file.cer`). The field is a single line, not a multi-line text box, so the
 line breaks vanish when pasted; the add-on restores them. The key field is
 masked. An encrypted key must be PKCS#8
 (`-----BEGIN ENCRYPTED PRIVATE KEY-----`; convert with `openssl pkcs8 -topk8`)

@@ -71,7 +71,8 @@ configuration:
       Paste the PEM file as it is, from the -----BEGIN line to the -----END
       line. This field is a single line (Home Assistant has no multi-line text
       box here), so the line breaks disappear when pasted; that is expected,
-      the add-on restores them.
+      the add-on restores them. A binary (DER) .cer file must be converted
+      first: openssl x509 -inform der -in file.cer
   wifi_link_client_cert:
     name: Client certificate (PEM, EAP-TLS)
     description: >-
