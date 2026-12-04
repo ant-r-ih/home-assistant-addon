@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.21
+
+- Wi-Fi link: PEAP (MSCHAPv2, e.g. eduroam) besides EAP-TLS:
+  `wifi_link_eap` (TLS default, or PEAP), `wifi_link_password`,
+  `wifi_link_anonymous_identity`. PEAP requires the CA certificate and
+  `wifi_link_domain_suffix_match`, so the password only goes to the right
+  RADIUS server.
+
 ## 0.1.20
 
 - The Wi-Fi link scripts are shared with the SINDAN Client add-on (0.5.x):

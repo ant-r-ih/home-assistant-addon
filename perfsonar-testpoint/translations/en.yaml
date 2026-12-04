@@ -51,8 +51,20 @@ configuration:
       Default wlan0. Must not be the interface Home Assistant itself uses.
   wifi_link_ssid:
     name: Wi-Fi link SSID
+  wifi_link_eap:
+    name: EAP method
+    description: >-
+      TLS (client certificate and key, default) or PEAP (MSCHAPv2 with a
+      password, e.g. eduroam). PEAP needs the CA certificate and the RADIUS
+      server name, so the password is only sent to the right server.
   wifi_link_identity:
     name: EAP identity
+    description: User name, e.g. user@example.ac.jp for eduroam.
+  wifi_link_anonymous_identity:
+    name: Outer identity (PEAP)
+    description: Optional, sent outside the TLS tunnel, e.g. anonymous@example.ac.jp.
+  wifi_link_password:
+    name: Password (PEAP)
   wifi_link_ca_cert:
     name: CA certificate (PEM)
     description: >-
@@ -61,12 +73,12 @@ configuration:
       box here), so the line breaks disappear when pasted; that is expected,
       the add-on restores them.
   wifi_link_client_cert:
-    name: Client certificate (PEM)
+    name: Client certificate (PEM, EAP-TLS)
     description: >-
       Paste the PEM file as it is, from -----BEGIN to -----END; the line breaks
       lost in this one-line field are restored.
   wifi_link_private_key:
-    name: Private key (PEM)
+    name: Private key (PEM, EAP-TLS)
     description: >-
       Paste the PEM key as it is, from -----BEGIN to -----END; the line breaks
       lost in this one-line field are restored. An encrypted key must be

@@ -23,7 +23,10 @@ get_opt() {
 WIFI_LINK="$(get_opt '.wifi_link' 'false')"
 WL_IFACE="$(get_opt '.wifi_link_interface' 'wlan0')"
 WL_SSID="$(get_opt '.wifi_link_ssid' '')"
+WL_EAP="$(get_opt '.wifi_link_eap' 'TLS')"
 WL_IDENTITY="$(get_opt '.wifi_link_identity' '')"
+WL_ANON="$(get_opt '.wifi_link_anonymous_identity' '')"
+WL_PASSWORD="$(get_opt '.wifi_link_password' '')"
 WL_CA="$(get_opt '.wifi_link_ca_cert' '')"
 WL_CERT="$(get_opt '.wifi_link_client_cert' '')"
 WL_KEY="$(get_opt '.wifi_link_private_key' '')"
@@ -35,6 +38,7 @@ WL_TABLE="$(get_opt '.wifi_link_table' '600')"
   printf 'WIFI_LINK=%q\n' "${WIFI_LINK}"
   printf 'IFACE=%q\n' "${WL_IFACE}"
   printf 'SSID=%q\n' "${WL_SSID}"
+  printf 'EAP=%q\n' "${WL_EAP}"
   printf 'METRIC=%q\n' "${WL_METRIC}"
   printf 'TABLE=%q\n' "${WL_TABLE}"
   # DNS servers and the DHCPv4 lease of the link, for a client that measures
@@ -72,16 +76,30 @@ wl_material() {
 if [ "${WIFI_LINK}" = "true" ]; then
   wl_err=""
   nl=$'\n'
-  for v in "${WL_SSID}" "${WL_IDENTITY}" "${WL_KEYPW}" "${WL_DOMAIN}"; do
+  for v in "${WL_SSID}" "${WL_IDENTITY}" "${WL_ANON}" "${WL_PASSWORD}" "${WL_KEYPW}" "${WL_DOMAIN}"; do
     case "$v" in *\"*|*"${nl}"*) wl_err="a value contains a double quote or a newline" ;; esac
   done
-  if [ -z "${WL_SSID}" ] || [ -z "${WL_IDENTITY}" ] || [ -z "${WL_CA}" ] || [ -z "${WL_CERT}" ] || [ -z "${WL_KEY}" ]; then
-    wl_err="wifi_link_ssid, _identity, _ca_cert, _client_cert and _private_key are required"
-  fi
+  # EAP-TLS: client certificate and key. PEAP (MSCHAPv2, e.g. eduroam):
+  # password; the server is checked against the CA and its name, since the
+  # TLS tunnel is all that protects the password.
+  case "${WL_EAP}" in
+    TLS)
+      if [ -z "${WL_SSID}" ] || [ -z "${WL_IDENTITY}" ] || [ -z "${WL_CA}" ] || [ -z "${WL_CERT}" ] || [ -z "${WL_KEY}" ]; then
+        wl_err="EAP-TLS: wifi_link_ssid, _identity, _ca_cert, _client_cert and _private_key are required"
+      fi ;;
+    PEAP)
+      if [ -z "${WL_SSID}" ] || [ -z "${WL_IDENTITY}" ] || [ -z "${WL_PASSWORD}" ] || [ -z "${WL_CA}" ] || [ -z "${WL_DOMAIN}" ]; then
+        wl_err="PEAP: wifi_link_ssid, _identity, _password, _ca_cert and _domain_suffix_match are required"
+      fi ;;
+    *) wl_err="wifi_link_eap must be TLS or PEAP" ;;
+  esac
+  WL_CA_PATH="" WL_CERT_PATH="" WL_KEY_PATH=""
   if [ -z "${wl_err}" ]; then
     wl_material WL_CA_PATH wifi_link_ca_cert "${WL_CA}" ca
-    wl_material WL_CERT_PATH wifi_link_client_cert "${WL_CERT}" client
-    wl_material WL_KEY_PATH wifi_link_private_key "${WL_KEY}" key
+    if [ "${WL_EAP}" = "TLS" ]; then
+      wl_material WL_CERT_PATH wifi_link_client_cert "${WL_CERT}" client
+      wl_material WL_KEY_PATH wifi_link_private_key "${WL_KEY}" key
+    fi
   fi
   for v in "${WL_CA_PATH:-}" "${WL_CERT_PATH:-}" "${WL_KEY_PATH:-}"; do
     case "$v" in *\"*|*"${nl}"*) wl_err="a certificate path contains a double quote or a newline" ;; esac
@@ -94,19 +112,29 @@ if [ "${WIFI_LINK}" = "true" ]; then
         echo "network={"
         echo "    ssid=\"${WL_SSID}\""
         echo "    key_mgmt=WPA-EAP"
-        echo "    eap=TLS"
+        echo "    eap=${WL_EAP}"
         echo "    identity=\"${WL_IDENTITY}\""
+        if [ -n "${WL_ANON}" ]; then echo "    anonymous_identity=\"${WL_ANON}\""; fi
         echo "    ca_cert=\"${WL_CA_PATH}\""
-        echo "    client_cert=\"${WL_CERT_PATH}\""
-        echo "    private_key=\"${WL_KEY_PATH}\""
-        if [ -n "${WL_KEYPW}" ]; then echo "    private_key_passwd=\"${WL_KEYPW}\""; fi
+        if [ "${WL_EAP}" = "TLS" ]; then
+          echo "    client_cert=\"${WL_CERT_PATH}\""
+          echo "    private_key=\"${WL_KEY_PATH}\""
+          if [ -n "${WL_KEYPW}" ]; then echo "    private_key_passwd=\"${WL_KEYPW}\""; fi
+        else
+          echo "    password=\"${WL_PASSWORD}\""
+          echo "    phase2=\"auth=MSCHAPV2\""
+        fi
         if [ -n "${WL_DOMAIN}" ]; then echo "    domain_suffix_match=\"${WL_DOMAIN}\""; fi
         echo "}"
       } > /etc/wifi-link/wpa_supplicant.conf )
-    log "wifi_link: ${WL_IFACE} -> '${WL_SSID}' as '${WL_IDENTITY}' (CA ${WL_CA_PATH}, cert ${WL_CERT_PATH}, key ${WL_KEY_PATH}, server name ${WL_DOMAIN:-not checked}), metric ${WL_METRIC}, table ${WL_TABLE}"
+    if [ "${WL_EAP}" = "TLS" ]; then
+      log "wifi_link: ${WL_IFACE} -> '${WL_SSID}' EAP-TLS as '${WL_IDENTITY}' (CA ${WL_CA_PATH}, cert ${WL_CERT_PATH}, key ${WL_KEY_PATH}, server name ${WL_DOMAIN:-not checked}), metric ${WL_METRIC}, table ${WL_TABLE}"
+    else
+      log "wifi_link: ${WL_IFACE} -> '${WL_SSID}' PEAP/MSCHAPv2 as '${WL_IDENTITY}'${WL_ANON:+ (outer '${WL_ANON}')} (CA ${WL_CA_PATH}, server name ${WL_DOMAIN}), metric ${WL_METRIC}, table ${WL_TABLE}"
+    fi
   fi
 else
   log "wifi_link=false"
 fi
-unset WL_KEYPW
+unset WL_KEYPW WL_PASSWORD
 exit 0
