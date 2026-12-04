@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.15
+
+- One branch: the measurement Wi-Fi link (0.1.12-0.1.14, branch `wifi-link`)
+  is in `main`; it stays off unless `wifi_link` is switched on.
+- The configuration page shows only `psconfig_host`, `syslog_target` and the
+  switches `wifi_exporter`, `push_agent`, `wifi_link`; the settings of each
+  part are optional ("Show unused optional configuration options"), with the
+  same defaults as before (in run.sh).
+- `timeout: 60`, so a stop leaves the Wi-Fi link time to hand the interface
+  back to NetworkManager (HA default: 10 s).
+- DOCS: ports 443 and 9100 must be free; Wi-Fi link troubleshooting.
+
 ## 0.1.14
 
 - The Wi-Fi exporter holds the Wi-Fi lock in `/share/sindan/lock`, shared with

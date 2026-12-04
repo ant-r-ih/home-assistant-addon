@@ -1,7 +1,7 @@
 # Home Assistant add-on: perfSONAR Testpoint
 # Docs: https://developers.home-assistant.io/docs/add-ons/configuration
 name: perfSONAR Testpoint
-version: "0.1.14"
+version: "0.1.15"
 slug: perfsonar_testpoint
 description: >-
   perfSONAR 5.x testpoint (pScheduler, OWAMP, TWAMP, iperf3, ...) packaged as a
@@ -21,6 +21,10 @@ host_network: true
 # The measurement Wi-Fi link (wifi_link) releases its interface from the
 # host's NetworkManager over the host D-Bus.
 host_dbus: true
+
+# Seconds Supervisor waits on stop: wifi-link needs time to stop
+# wpa_supplicant and hand the interface back to NetworkManager (default 10).
+timeout: 60
 
 # Raw sockets + timing for active measurement tools.
 privileged:
@@ -72,46 +76,33 @@ ports_description:
 #   wifi_link_*   : interface, SSID, identity, certificate/key paths relative
 #                   to /ssl, key password, server name check, route metric
 #                   and policy routing table.
+# Only the switches are shown by default. The settings of each part are
+# optional: HA shows them under "Show unused optional configuration options",
+# and run.sh supplies the defaults (wifi_interface wlan0, wifi_interval 600,
+# push_insecure true, push_interval 60, wifi_link_interface wlan0,
+# wifi_link_metric/table 600).
 options:
   psconfig_host: ""
   syslog_target: ""
   wifi_exporter: false
-  wifi_interface: wlan0
-  wifi_interval: 600
   push_agent: false
-  push_url: ""
-  push_meta_id: ""
-  push_user: ""
-  push_password: ""
-  push_insecure: true
-  push_interval: 60
   wifi_link: false
-  wifi_link_interface: wlan0
-  wifi_link_ssid: ""
-  wifi_link_identity: ""
-  wifi_link_ca_cert: ""
-  wifi_link_client_cert: ""
-  wifi_link_private_key: ""
-  wifi_link_private_key_password: ""
-  wifi_link_domain_suffix_match: ""
-  wifi_link_metric: 600
-  wifi_link_table: 600
 
 schema:
   psconfig_host: "str?"
   syslog_target: "str?"
   wifi_exporter: bool
-  wifi_interface: str
-  wifi_interval: "int(60,)"
+  wifi_interface: "str?"
+  wifi_interval: "int(60,)?"
   push_agent: bool
   push_url: "str?"
   push_meta_id: "str?"
   push_user: "str?"
   push_password: "password?"
-  push_insecure: bool
-  push_interval: "int(10,)"
+  push_insecure: "bool?"
+  push_interval: "int(10,)?"
   wifi_link: bool
-  wifi_link_interface: str
+  wifi_link_interface: "str?"
   wifi_link_ssid: "str?"
   wifi_link_identity: "str?"
   wifi_link_ca_cert: "str?"
@@ -119,5 +110,5 @@ schema:
   wifi_link_private_key: "str?"
   wifi_link_private_key_password: "password?"
   wifi_link_domain_suffix_match: "str?"
-  wifi_link_metric: "int(1,)"
-  wifi_link_table: "int(1,)"
+  wifi_link_metric: "int(1,)?"
+  wifi_link_table: "int(1,)?"

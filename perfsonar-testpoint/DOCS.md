@@ -41,7 +41,7 @@ perfSONAR publishes host metrics through Apache, and the archive's psconfig
 Upstream installs `node_exporter` but never starts it (it relies on systemd).
 This add-on runs it under supervisord (`rootfs/node-exporter.sh`) with the same
 options, except that the systemd collector options are dropped (there is no
-systemd/dbus in the container), and with node_exporter's textfile collector
+systemd in the container), and with node_exporter's textfile collector
 reading `/share/sindan/metrics`. That directory is shared (`map: share`)
 with the SINDAN Client add-on, whose iNonius speedtest results
 (`sindan_speedtest_*`) are thus served here too, pulled by the archive with the
@@ -128,6 +128,12 @@ Client add-on (0.3.3 or later) also holds for its scans and Wi-Fi speedtests:
 they never overlap.
 
 ## Options
+
+The configuration page shows `psconfig_host`, `syslog_target` and the three
+switches `wifi_exporter`, `push_agent` and `wifi_link`. The settings of each
+part are optional and hidden until you turn on **Show unused optional
+configuration options**; options that have a value are always shown. Defaults
+are given below.
 
 ### `psconfig_host`
 
@@ -226,7 +232,8 @@ key perfSONAR ports (see upstream for the full range) are:
 
 | Port | Protocol | Purpose |
 | --- | --- | --- |
-| 443 | TCP | pScheduler / web (HTTPS) |
+| 443 | TCP | pScheduler API, `/node_exporter/metrics`, `/perfsonar_host_exporter` (HTTPS, Apache) |
+| 9100 | TCP | node_exporter (localhost; proxied on 443) |
 | 861 | TCP | OWAMP control |
 | 862 | TCP | TWAMP control |
 | 5201 | TCP | iperf3 throughput |
@@ -234,7 +241,10 @@ key perfSONAR ports (see upstream for the full range) are:
 | 18760–19960 | TCP/UDP | TWAMP test ports |
 
 Ensure the host firewall allows these from the nodes that will test against
-this host.
+this host. Ports 443 and 9100 must be free on the host: another add-on that
+already listens there (an NGINX/SSL proxy on 443, for example) stops Apache
+or node_exporter from starting, and with them the pScheduler API and the host
+metrics.
 
 ## Architecture note (aarch64)
 
@@ -264,6 +274,12 @@ pscheduler task throughput --dest <this-host>
   something else on the host already listens on port 9100, for example the
   Wi-Fi exporter of SINDAN-client add-on 0.1.x. Update SINDAN-client to 0.2.0
   or later (it no longer has an exporter); the Wi-Fi metrics come from here.
+- **apache2 or node_exporter `FATAL` in the log** — another process holds
+  port 443 or 9100 on the host (see Ports).
+- **wlan0 stays unmanaged after the add-on stopped** — the Wi-Fi link hands
+  the interface back to NetworkManager on stop (within `timeout: 60`); after a
+  hard kill run `nmcli device set wlan0 managed yes` on the host, or reboot.
+  Do not enable `wifi_link` on the interface that is the host's own uplink.
 - **`sindan_wifi_scan_success` is 0** — check `wifi_interface` and that the
   interface is up (`iw dev`).
 - **Push agent logs `send failed (...)`** — the batches are spooled and re-sent;
