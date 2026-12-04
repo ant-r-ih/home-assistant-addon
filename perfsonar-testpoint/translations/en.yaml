@@ -51,12 +51,12 @@ configuration:
       Default wlan0. Must not be the interface Home Assistant itself uses.
   wifi_link_ssid:
     name: Wi-Fi link SSID
-  wifi_link_eap:
-    name: EAP method
+  wifi_link_security:
+    name: Security
     description: >-
-      TLS (client certificate and key, default) or PEAP (MSCHAPv2 with a
-      password, e.g. eduroam). PEAP needs the CA certificate and the RADIUS
-      server name, so the password is only sent to the right server.
+      EAP-TLS (client certificate and key; default), PEAP (MSCHAPv2 with a
+      password, e.g. eduroam; needs the CA certificate and the RADIUS server
+      name) or PSK (WPA2-Personal: passphrase only).
   wifi_link_identity:
     name: EAP identity
     description: User name, e.g. user@example.ac.jp for eduroam.
@@ -64,7 +64,7 @@ configuration:
     name: Outer identity (PEAP)
     description: Optional, sent outside the TLS tunnel, e.g. anonymous@example.ac.jp.
   wifi_link_password:
-    name: Password (PEAP)
+    name: Password (PEAP) / passphrase (PSK)
   wifi_link_ca_cert:
     name: CA certificate (PEM)
     description: >-

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Measurement Wi-Fi link (supervisord program "wifi-link").
 #
-# Associates a Wi-Fi interface with an 802.1X (EAP-TLS or PEAP) network for
+# Associates a Wi-Fi interface with a WPA network (EAP-TLS, PEAP or PSK) for
 # measurements over Wi-Fi, without ever taking the host's default route away
 # from the wired link. Home Assistant OS cannot do this itself: its
 # wpa_supplicant is built without EAP, so the supplicant and the DHCP client
@@ -95,7 +95,7 @@ else
 fi
 sleep 2
 
-log "associating ${IFACE} with '${SSID}' (EAP-${EAP:-TLS}); metric ${METRIC}, table ${TABLE}"
+log "associating ${IFACE} with '${SSID}' (${SECURITY:-EAP-TLS}); metric ${METRIC}, table ${TABLE}"
 wpa_supplicant -i "$IFACE" -D nl80211 -c /etc/wifi-link/wpa_supplicant.conf &
 WPA_PID=$!
 udhcpc -f -i "$IFACE" -s /usr/local/bin/wifi-link-udhcpc.sh -t 5 -T 3 -A 10 -x hostname:"$(hostname)" &

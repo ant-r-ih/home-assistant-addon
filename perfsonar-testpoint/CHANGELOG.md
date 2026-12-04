@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.23
+
+- Wi-Fi link: `wifi_link_security` (dropdown EAP-TLS, PEAP, PSK) replaces
+  `wifi_link_eap`; PSK (WPA2-Personal) with the passphrase in
+  `wifi_link_password` (8-63 characters or 64 hex digits). A stored
+  `wifi_link_eap` is still read while `wifi_link_security` is unset.
+
 ## 0.1.22
 
 - The CA certificate field and DOCS say that a binary (DER) `.cer` must be

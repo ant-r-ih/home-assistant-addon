@@ -207,17 +207,20 @@ Seconds between pushes (default `60`, minimum `10`).
 
 Interface to associate (default `wlan0`).
 
-### `wifi_link_eap`
+### `wifi_link_security`
 
-`TLS` (default): EAP-TLS with the client certificate and key. `PEAP`:
+Dropdown. `EAP-TLS` (default): the client certificate and key. `PEAP`:
 PEAP/MSCHAPv2 with `wifi_link_password` (e.g. eduroam); it requires
 `wifi_link_ca_cert` and `wifi_link_domain_suffix_match`, since the TLS tunnel
-to the RADIUS server is all that protects the password.
+to the RADIUS server is all that protects the password. `PSK`:
+WPA2-Personal with the passphrase in `wifi_link_password` (8-63 characters
+or 64 hex digits); no identity or certificates. The settings of the other
+methods are ignored (the form cannot hide them).
 
 ### `wifi_link_password` / `wifi_link_anonymous_identity`
 
-PEAP only: the password (masked), and the optional outer identity sent
-before the tunnel (e.g. `anonymous@example.ac.jp`).
+The PEAP password or PSK passphrase (masked), and for PEAP the optional
+outer identity sent before the tunnel (e.g. `anonymous@example.ac.jp`).
 
 ### `wifi_link_ssid` / `wifi_link_identity`
 
