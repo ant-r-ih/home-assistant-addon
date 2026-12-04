@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.16
+
+- Wi-Fi link: `wifi_link_ca_cert`, `wifi_link_client_cert` and
+  `wifi_link_private_key` take the pasted PEM (line breaks lost in the
+  one-line form are restored by `pem-normalize.py`), or as before a path
+  under `/ssl`. The key field is masked (`password?`). Pasted PEM is written
+  to `/etc/wifi-link/` (root only, in the container).
+
 ## 0.1.15
 
 - One branch: the measurement Wi-Fi link (0.1.12-0.1.14, branch `wifi-link`)

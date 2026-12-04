@@ -1,7 +1,7 @@
 # Home Assistant add-on: perfSONAR Testpoint
 # Docs: https://developers.home-assistant.io/docs/add-ons/configuration
 name: perfSONAR Testpoint
-version: "0.1.15"
+version: "0.1.16"
 slug: perfsonar_testpoint
 description: >-
   perfSONAR 5.x testpoint (pScheduler, OWAMP, TWAMP, iperf3, ...) packaged as a
@@ -107,7 +107,7 @@ schema:
   wifi_link_identity: "str?"
   wifi_link_ca_cert: "str?"
   wifi_link_client_cert: "str?"
-  wifi_link_private_key: "str?"
+  wifi_link_private_key: "password?"
   wifi_link_private_key_password: "password?"
   wifi_link_domain_suffix_match: "str?"
   wifi_link_metric: "int(1,)?"

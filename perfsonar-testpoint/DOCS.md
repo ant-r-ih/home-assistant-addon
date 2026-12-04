@@ -114,11 +114,12 @@ On a DHCP lease the program sets:
   both links land in the same subnet (dynamic VLAN); sysctls such as
   `arp_ignore` are read-only in an add-on.
 
-DNS is not changed. Put the CA certificate, the client certificate and the
-private key under Home Assistant's `/ssl` (e.g. `/ssl/wifi/`, root-only); the
-options take paths relative to `/ssl`. `/ssl` is included in Home Assistant
-backups, so protect those backups (the key itself stays encrypted when
-`wifi_link_private_key_password` is set).
+DNS is not changed. Paste the CA certificate, the client certificate and the
+private key (PEM) into their options; the line breaks the one-line field
+drops are restored. A path relative to Home Assistant's `/ssl` (e.g.
+`wifi/client.pem`) works too. The options, like `/ssl`, are included in Home
+Assistant backups, so protect those backups (the key itself stays encrypted
+when `wifi_link_private_key_password` is set).
 
 While the interface is associated, the Wi-Fi exporter scans for real on each
 collection (a short off-channel scan every `wifi_interval` seconds). A scan
@@ -207,8 +208,14 @@ user name).
 
 ### `wifi_link_ca_cert` / `wifi_link_client_cert` / `wifi_link_private_key`
 
-PEM files relative to `/ssl`: the CA that signed the RADIUS server's
-certificate, the client certificate and its private key.
+The CA that signed the RADIUS server's certificate, the client certificate
+and its private key: each the PEM text pasted into the option (from
+`-----BEGIN` to `-----END`, several blocks allowed), or a file path relative
+to `/ssl`. The key field is masked. An encrypted key must be PKCS#8
+(`-----BEGIN ENCRYPTED PRIVATE KEY-----`; convert with `openssl pkcs8 -topk8`)
+when pasted into the form: the headers of a traditional encrypted key
+(`Proc-Type`, `DEK-Info`) cannot be restored once the line breaks are gone
+(YAML mode keeps them).
 
 ### `wifi_link_private_key_password`
 

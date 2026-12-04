@@ -93,9 +93,10 @@ COPY rootfs/sindan-exporter-loop.sh /usr/local/bin/sindan-exporter-loop.sh
 COPY rootfs/metrics-push-agent.sh /usr/local/bin/metrics-push-agent.sh
 COPY rootfs/wifi-link.sh /usr/local/bin/wifi-link.sh
 COPY rootfs/wifi-link-udhcpc.sh /usr/local/bin/wifi-link-udhcpc.sh
+COPY rootfs/pem-normalize.py /usr/local/bin/pem-normalize.py
 RUN chmod +x /usr/local/bin/node-exporter.sh /usr/local/bin/sindan-exporter-loop.sh \
              /usr/local/bin/metrics-push-agent.sh /usr/local/bin/wifi-link.sh \
-             /usr/local/bin/wifi-link-udhcpc.sh
+             /usr/local/bin/wifi-link-udhcpc.sh /usr/local/bin/pem-normalize.py
 
 # -----------------------------------------------------------------------------
 
