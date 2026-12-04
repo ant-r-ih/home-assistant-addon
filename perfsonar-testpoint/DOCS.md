@@ -90,14 +90,14 @@ write-only: index into `prometheus_*` only (cluster permission
 The push mode is a stopgap until perfSONAR itself can push host metrics
 (it only pulls them today, while pScheduler pushes measurement results).
 
-## Measurement Wi-Fi link (EAP-TLS)
+## Measurement Wi-Fi link (EAP-TLS, PEAP, PSK)
 
 The SINDAN Client add-on has the same link (same scripts), for SINDAN to
 diagnose it. Switch the link on in only one of the two for an interface;
 only the add-on that took the interface from NetworkManager hands it back.
 
 With `wifi_link: true` the supervisord program `wifi-link` associates
-`wifi_link_interface` with an 802.1X network using EAP-TLS, for measurements
+the interface (Advanced, default `wlan0`) with a WPA network (EAP-TLS, PEAP or PSK), for measurements
 over Wi-Fi (for example SINDAN's speedtest bound to that interface). The wired
 link stays the host's default route. Home Assistant OS cannot do this itself:
 its wpa_supplicant is built without EAP, so the supplicant and a DHCP client
@@ -107,9 +107,9 @@ stops.
 
 On a DHCP lease the program sets:
 
-- the address and a default route with metric `wifi_link_metric` (default
+- the address and a default route with metric (Advanced, default
   600), so the wired link (metric 100) stays preferred;
-- a policy rule `from <wifi address> lookup <wifi_link_table>` with the
+- a policy rule `from <wifi address> lookup <routing table (Advanced)>` with the
   Wi-Fi default route in that table, so traffic bound to the Wi-Fi address
   (`iperf3 -B`, `owping -S`, ...) leaves over Wi-Fi; traffic bound to the
   interface (`inonius_v3cli -i`, `ping -I`) does anyway;
@@ -199,62 +199,40 @@ certificate.
 
 Seconds between pushes (default `60`, minimum `10`).
 
-### `wifi_link`
+### Wi-Fi link settings
 
-`true` runs the measurement Wi-Fi link (default `false`).
+The main settings are `wifi_link` (on/off), **Security**
+(`wifi_link_security`, radio buttons: `EAP-TLS` default, `PEAP`, `PSK`) and
+**SSID** (`wifi_link_ssid`). Below them is one collapsible section per
+method; only the section of the selected method is read, the others are
+ignored (the form cannot disable them; the log says which were ignored).
 
-### `wifi_link_interface`
+- **EAP-TLS settings** (`wifi_link_eap_tls`): identity, CA certificate,
+  client certificate, private key (all required), private key password,
+  RADIUS server name (`domain_suffix_match`).
+- **PEAP settings** (`wifi_link_peap`, MSCHAPv2, e.g. eduroam): user name,
+  password, CA certificate and RADIUS server name (all required: the TLS
+  tunnel to the RADIUS server is all that protects the password), optional
+  outer identity.
+- **PSK settings** (`wifi_link_psk`, WPA2-Personal): passphrase (8-63
+  characters, or 64 hex digits).
+- **Advanced** (`wifi_link_advanced`): interface (default `wlan0`; not the
+  interface Home Assistant itself uses), route metric (default 600, above the
+  wired route) and routing table / rule priority of the source rule (default
+  600).
 
-Interface to associate (default `wlan0`).
+Certificates and keys are pasted as PEM: the file as it is, from the
+`-----BEGIN` line to the `-----END` line. The fields are one line (no
+multi-line text box), so the line breaks disappear when pasted; the add-on
+restores them. A binary (DER) `.cer` must be converted first
+(`openssl x509 -inform der -in file.cer`); an encrypted key must be PKCS#8
+(`-----BEGIN ENCRYPTED PRIVATE KEY-----`; `openssl pkcs8 -topk8`). Key fields
+are masked. The settings are included in Home Assistant backups; protect
+them.
 
-### `wifi_link_security`
-
-Dropdown. `EAP-TLS` (default): the client certificate and key. `PEAP`:
-PEAP/MSCHAPv2 with `wifi_link_password` (e.g. eduroam); it requires
-`wifi_link_ca_cert` and `wifi_link_domain_suffix_match`, since the TLS tunnel
-to the RADIUS server is all that protects the password. `PSK`:
-WPA2-Personal with the passphrase in `wifi_link_password` (8-63 characters
-or 64 hex digits); no identity or certificates. The settings of the other
-methods are ignored (the form cannot hide them).
-
-### `wifi_link_password` / `wifi_link_anonymous_identity`
-
-The PEAP password or PSK passphrase (masked), and for PEAP the optional
-outer identity sent before the tunnel (e.g. `anonymous@example.ac.jp`).
-
-### `wifi_link_ssid` / `wifi_link_identity`
-
-SSID of the 802.1X network and the EAP identity (usually the certificate's
-user name).
-
-### `wifi_link_ca_cert` / `wifi_link_client_cert` / `wifi_link_private_key`
-
-The CA that signed the RADIUS server's certificate, the client certificate
-and its private key. Paste each as PEM: the file as it is, from the
-`-----BEGIN` line to the `-----END` line (several blocks, e.g. a chain, are
-allowed; a binary DER `.cer` must be converted first with
-`openssl x509 -inform der -in file.cer`). The field is a single line, not a multi-line text box, so the
-line breaks vanish when pasted; the add-on restores them. The key field is
-masked. An encrypted key must be PKCS#8
-(`-----BEGIN ENCRYPTED PRIVATE KEY-----`; convert with `openssl pkcs8 -topk8`)
-when pasted into the form: the headers of a traditional encrypted key
-(`Proc-Type`, `DEK-Info`) cannot be restored once the line breaks are gone
-(YAML mode keeps them).
-
-### `wifi_link_private_key_password`
-
-Password of the private key, if it is encrypted. Written only to a root-only
-file in the container, never logged.
-
-### `wifi_link_domain_suffix_match`
-
-Expected name of the RADIUS server certificate (e.g. `radius.example.org`).
-Recommended; empty checks only the CA.
-
-### `wifi_link_metric` / `wifi_link_table`
-
-Route metric of the Wi-Fi routes (default `600`; keep it above the wired
-link's) and the policy routing table (default `600`; not 253-255).
+Settings from versions before 0.1.24 (Testpoint) / 0.6.0 (SINDAN Client)
+with flat names (`wifi_link_identity`, `wifi_link_ca_cert`, ...) are still
+read when the section field is empty.
 
 ## Ports
 

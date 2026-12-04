@@ -43,55 +43,69 @@ configuration:
   wifi_link:
     name: Wi-Fi measurement link
     description: >-
-      Associate a Wi-Fi interface with EAP-TLS for measurements (never the
-      default route). Needs the SSID, identity, certificates and key below.
-  wifi_link_interface:
-    name: Wi-Fi link interface
-    description: >-
-      Default wlan0. Must not be the interface Home Assistant itself uses.
-  wifi_link_ssid:
-    name: Wi-Fi link SSID
+      Associate a Wi-Fi interface for measurements (never the default route). Settings: Security, SSID and the section of the method.
   wifi_link_security:
     name: Security
     description: >-
-      EAP-TLS (client certificate and key; default), PEAP (MSCHAPv2 with a
-      password, e.g. eduroam; needs the CA certificate and the RADIUS server
-      name) or PSK (WPA2-Personal: passphrase only).
-  wifi_link_identity:
-    name: EAP identity
-    description: User name, e.g. user@example.ac.jp for eduroam.
-  wifi_link_anonymous_identity:
-    name: Outer identity (PEAP)
-    description: Optional, sent outside the TLS tunnel, e.g. anonymous@example.ac.jp.
-  wifi_link_password:
-    name: Password (PEAP) / passphrase (PSK)
-  wifi_link_ca_cert:
-    name: CA certificate (PEM)
-    description: >-
-      Paste the PEM file as it is, from the -----BEGIN line to the -----END
-      line. This field is a single line (Home Assistant has no multi-line text
-      box here), so the line breaks disappear when pasted; that is expected,
-      the add-on restores them. A binary (DER) .cer file must be converted
-      first: openssl x509 -inform der -in file.cer
-  wifi_link_client_cert:
-    name: Client certificate (PEM, EAP-TLS)
-    description: >-
-      Paste the PEM file as it is, from -----BEGIN to -----END; the line breaks
-      lost in this one-line field are restored.
-  wifi_link_private_key:
-    name: Private key (PEM, EAP-TLS)
-    description: >-
-      Paste the PEM key as it is, from -----BEGIN to -----END; the line breaks
-      lost in this one-line field are restored. An encrypted key must be
-      PKCS#8 (-----BEGIN ENCRYPTED PRIVATE KEY-----; openssl pkcs8 -topk8).
-  wifi_link_private_key_password:
-    name: Private key password
-  wifi_link_domain_suffix_match:
-    name: RADIUS server name
-    description: Expected name of the RADIUS server certificate, e.g. radius.example.org
-  wifi_link_metric:
-    name: Route metric
-    description: Metric of the Wi-Fi link's routes (above the wired one). Default 600.
-  wifi_link_table:
-    name: Routing table
-    description: Table and rule priority of the source rule. Default 600.
+      EAP-TLS, PEAP or PSK. Fill in the section of that method below; the
+      other sections are ignored.
+  wifi_link_ssid:
+    name: SSID
+  wifi_link_eap_tls:
+    name: EAP-TLS settings
+    description: "Used only when Security is EAP-TLS (client certificate and key)."
+    fields:
+      identity:
+        name: EAP identity
+      ca_cert:
+        name: CA certificate (PEM)
+        description: "Paste the PEM as it is, from -----BEGIN to -----END; the line breaks lost in this one-line field are restored. A binary (DER) .cer must be converted first: openssl x509 -inform der -in file.cer"
+      client_cert:
+        name: Client certificate (PEM)
+        description: "Paste the PEM as it is, from -----BEGIN to -----END; the line breaks lost in this one-line field are restored. A binary (DER) .cer must be converted first: openssl x509 -inform der -in file.cer"
+      private_key:
+        name: Private key (PEM)
+        description: "Paste the PEM key as it is, from -----BEGIN to -----END. An encrypted key must be PKCS#8 (-----BEGIN ENCRYPTED PRIVATE KEY-----; openssl pkcs8 -topk8)."
+      private_key_password:
+        name: Private key password
+      domain_suffix_match:
+        name: RADIUS server name
+        description: "Expected name of the RADIUS server certificate, e.g. radius.example.org."
+  wifi_link_peap:
+    name: PEAP settings
+    description: "Used only when Security is PEAP (MSCHAPv2 user name and password, e.g. eduroam)."
+    fields:
+      identity:
+        name: User name
+        description: "e.g. user@example.ac.jp"
+      anonymous_identity:
+        name: Outer identity
+        description: "Optional, sent outside the TLS tunnel, e.g. anonymous@example.ac.jp."
+      password:
+        name: Password
+      ca_cert:
+        name: CA certificate (PEM)
+        description: "Required for PEAP: the password only goes to a server signed by this CA. Paste the PEM as it is, from -----BEGIN to -----END; the line breaks lost in this one-line field are restored. A binary (DER) .cer must be converted first: openssl x509 -inform der -in file.cer"
+      domain_suffix_match:
+        name: RADIUS server name
+        description: "Required for PEAP: expected name of the RADIUS server certificate."
+  wifi_link_psk:
+    name: PSK settings
+    description: "Used only when Security is PSK (WPA2-Personal)."
+    fields:
+      passphrase:
+        name: Passphrase
+        description: "8-63 characters, or 64 hex digits."
+  wifi_link_advanced:
+    name: Advanced
+    description: "Interface and routing of the link."
+    fields:
+      interface:
+        name: Interface
+        description: "Default wlan0. Must not be the interface Home Assistant itself uses."
+      metric:
+        name: Route metric
+        description: "Metric of the link's routes (above the wired one). Default 600."
+      table:
+        name: Routing table
+        description: "Table and rule priority of the source rule. Default 600."

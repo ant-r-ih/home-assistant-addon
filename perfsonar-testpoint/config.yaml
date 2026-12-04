@@ -1,7 +1,7 @@
 # Home Assistant add-on: perfSONAR Testpoint
 # Docs: https://developers.home-assistant.io/docs/add-ons/configuration
 name: perfSONAR Testpoint
-version: "0.1.23"
+version: "0.1.24"
 slug: perfsonar_testpoint
 description: >-
   perfSONAR 5.x testpoint (pScheduler, OWAMP, TWAMP, iperf3, ...) packaged as a
@@ -77,14 +77,35 @@ ports_description:
 # Only the switches are shown by default. The settings of each part are
 # optional: HA shows them under "Show unused optional configuration options",
 # and run.sh supplies the defaults (wifi_interface wlan0, wifi_interval 600,
-# push_insecure true, push_interval 60, wifi_link_interface wlan0,
-# wifi_link_metric/table 600).
+# push_insecure true, push_interval 60; the wifi_link_* sections have
+# their own defaults).
 options:
   psconfig_host: ""
   syslog_target: ""
   wifi_exporter: false
   push_agent: false
   wifi_link: false
+  wifi_link_security: EAP-TLS
+  wifi_link_ssid: ""
+  wifi_link_eap_tls:
+    identity: ""
+    ca_cert: ""
+    client_cert: ""
+    private_key: ""
+    private_key_password: ""
+    domain_suffix_match: ""
+  wifi_link_peap:
+    identity: ""
+    anonymous_identity: ""
+    password: ""
+    ca_cert: ""
+    domain_suffix_match: ""
+  wifi_link_psk:
+    passphrase: ""
+  wifi_link_advanced:
+    interface: wlan0
+    metric: 600
+    table: 600
 
 schema:
   psconfig_host: "str?"
@@ -100,16 +121,24 @@ schema:
   push_insecure: "bool?"
   push_interval: "int(10,)?"
   wifi_link: bool
-  wifi_link_interface: "str?"
+  wifi_link_security: list(EAP-TLS|PEAP|PSK)
   wifi_link_ssid: "str?"
-  wifi_link_security: "list(EAP-TLS|PEAP|PSK)?"
-  wifi_link_identity: "str?"
-  wifi_link_anonymous_identity: "str?"
-  wifi_link_password: "password?"
-  wifi_link_ca_cert: "str?"
-  wifi_link_client_cert: "str?"
-  wifi_link_private_key: "password?"
-  wifi_link_private_key_password: "password?"
-  wifi_link_domain_suffix_match: "str?"
-  wifi_link_metric: "int(1,)?"
-  wifi_link_table: "int(1,)?"
+  wifi_link_eap_tls:
+    identity: "str?"
+    ca_cert: "str?"
+    client_cert: "str?"
+    private_key: "password?"
+    private_key_password: "password?"
+    domain_suffix_match: "str?"
+  wifi_link_peap:
+    identity: "str?"
+    anonymous_identity: "str?"
+    password: "password?"
+    ca_cert: "str?"
+    domain_suffix_match: "str?"
+  wifi_link_psk:
+    passphrase: "password?"
+  wifi_link_advanced:
+    interface: "str?"
+    metric: "int(1,)?"
+    table: "int(1,)?"
