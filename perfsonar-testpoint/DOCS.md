@@ -118,10 +118,10 @@ DNS is not changed. Paste the CA certificate, the client certificate and the
 private key into their options as PEM, i.e. the PEM file as it is, from the
 `-----BEGIN` line to the `-----END` line. The fields are one line: Home
 Assistant has no multi-line text box for add-on options, so the line breaks
-disappear when pasted. That is expected; the add-on restores them. A path relative to Home Assistant's `/ssl` (e.g.
-`wifi/client.pem`) works too. The options, like `/ssl`, are included in Home
-Assistant backups, so protect those backups (the key itself stays encrypted
-when `wifi_link_private_key_password` is set).
+disappear when pasted. That is expected; the add-on restores them. No files
+are needed. The options are included in Home Assistant backups, so protect
+those backups (the key itself stays encrypted when
+`wifi_link_private_key_password` is set).
 
 While the interface is associated, the Wi-Fi exporter scans for real on each
 collection (a short off-channel scan every `wifi_interval` seconds). A scan
@@ -214,8 +214,8 @@ The CA that signed the RADIUS server's certificate, the client certificate
 and its private key. Paste each as PEM: the file as it is, from the
 `-----BEGIN` line to the `-----END` line (several blocks, e.g. a chain, are
 allowed). The field is a single line, not a multi-line text box, so the
-line breaks vanish when pasted; the add-on restores them. A file path
-relative to `/ssl` works too. The key field is masked. An encrypted key must be PKCS#8
+line breaks vanish when pasted; the add-on restores them. The key field is
+masked. An encrypted key must be PKCS#8
 (`-----BEGIN ENCRYPTED PRIVATE KEY-----`; convert with `openssl pkcs8 -topk8`)
 when pasted into the form: the headers of a traditional encrypted key
 (`Proc-Type`, `DEK-Info`) cannot be restored once the line breaks are gone

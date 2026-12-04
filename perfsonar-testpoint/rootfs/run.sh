@@ -140,10 +140,9 @@ log "push_agent=${PUSH_AGENT} (${PUSH_URL:-<no url>} as '${PUSH_META_ID:-<no id>
 # --- measurement Wi-Fi link (EAP-TLS) --------------------------------------
 # Settings for the supervisord program "wifi-link". The CA certificate, the
 # client certificate and the key are each given as PEM pasted into the option
-# (line breaks lost in the one-line form are restored by pem-normalize.py) or
-# as a path under /ssl (map: ssl). PEM is written to /etc/wifi-link (root
-# only, in the container), as is the supplicant configuration with the key
-# password. Other values with a double quote or a newline cannot be written
+# (line breaks lost in the one-line form are restored by pem-normalize.py).
+# They are written to /etc/wifi-link (root only, in the container), as is the
+# supplicant configuration with the key password. Other values with a double quote or a newline cannot be written
 # into wpa_supplicant.conf and disable the link.
 WIFI_LINK="$(get_opt '.wifi_link' 'false')"
 WL_IFACE="$(get_opt '.wifi_link_interface' 'wlan0')"
@@ -167,8 +166,8 @@ install -d -m 700 /etc/wifi-link
 rm -f /etc/wifi-link/wpa_supplicant.conf /etc/wifi-link/*.pem
 
 # wl_material <var> <option> <value> <name>: sets <var> to the PEM file for
-# wpa_supplicant, or wl_err on a problem. PEM in the value is written to
-# /etc/wifi-link/<name>.pem; anything else is a path under /ssl.
+# wpa_supplicant, or wl_err on a problem. The PEM in the value is written to
+# /etc/wifi-link/<name>.pem.
 wl_material() {
   local var="$1" opt="$2" val="$3" name="$4" out rc
   printf -v "$var" '%s' ""
@@ -184,11 +183,7 @@ wl_material() {
       esac
       ;;
     *)
-      if [ -r "/ssl/${val}" ]; then
-        printf -v "$var" '%s' "/ssl/${val}"
-      else
-        wl_err="${opt}: /ssl/${val} is not readable"
-      fi
+      wl_err="${opt}: not PEM (paste the file from -----BEGIN to -----END)"
       ;;
   esac
 }

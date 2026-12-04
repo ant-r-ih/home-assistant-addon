@@ -59,19 +59,18 @@ configuration:
       Paste the PEM file as it is, from the -----BEGIN line to the -----END
       line. This field is a single line (Home Assistant has no multi-line text
       box here), so the line breaks disappear when pasted; that is expected,
-      the add-on restores them. A path under /ssl works too.
+      the add-on restores them.
   wifi_link_client_cert:
     name: Client certificate (PEM)
     description: >-
       Paste the PEM file as it is, from -----BEGIN to -----END; the line breaks
-      lost in this one-line field are restored. A path under /ssl works too.
+      lost in this one-line field are restored.
   wifi_link_private_key:
     name: Private key (PEM)
     description: >-
       Paste the PEM key as it is, from -----BEGIN to -----END; the line breaks
       lost in this one-line field are restored. An encrypted key must be
       PKCS#8 (-----BEGIN ENCRYPTED PRIVATE KEY-----; openssl pkcs8 -topk8).
-      A path under /ssl works too.
   wifi_link_private_key_password:
     name: Private key password
   wifi_link_domain_suffix_match:

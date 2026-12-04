@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.19
+
+- Wi-Fi link: the CA certificate, client certificate and key are pasted PEM
+  only; paths under /ssl are no longer read and `map: ssl` is removed (the
+  add-on does not see /ssl). A value that is not PEM disables the link with
+  a log line. Paste the PEM into the options before updating.
+
 ## 0.1.18
 
 - Names and descriptions of the options in the configuration page
