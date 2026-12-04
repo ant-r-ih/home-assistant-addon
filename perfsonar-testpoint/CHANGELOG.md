@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.18
+
+- Names and descriptions of the options in the configuration page
+  (translations/en.yaml; English only). The certificate and key fields say to
+  paste the PEM as it is, and that the one-line field drops the line breaks,
+  which the add-on restores (there is no multi-line text box).
+
 ## 0.1.16
 
 - Wi-Fi link: `wifi_link_ca_cert`, `wifi_link_client_cert` and

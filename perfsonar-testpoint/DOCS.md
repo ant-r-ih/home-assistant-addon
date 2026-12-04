@@ -115,8 +115,10 @@ On a DHCP lease the program sets:
   `arp_ignore` are read-only in an add-on.
 
 DNS is not changed. Paste the CA certificate, the client certificate and the
-private key (PEM) into their options; the line breaks the one-line field
-drops are restored. A path relative to Home Assistant's `/ssl` (e.g.
+private key into their options as PEM, i.e. the PEM file as it is, from the
+`-----BEGIN` line to the `-----END` line. The fields are one line: Home
+Assistant has no multi-line text box for add-on options, so the line breaks
+disappear when pasted. That is expected; the add-on restores them. A path relative to Home Assistant's `/ssl` (e.g.
 `wifi/client.pem`) works too. The options, like `/ssl`, are included in Home
 Assistant backups, so protect those backups (the key itself stays encrypted
 when `wifi_link_private_key_password` is set).
@@ -209,9 +211,11 @@ user name).
 ### `wifi_link_ca_cert` / `wifi_link_client_cert` / `wifi_link_private_key`
 
 The CA that signed the RADIUS server's certificate, the client certificate
-and its private key: each the PEM text pasted into the option (from
-`-----BEGIN` to `-----END`, several blocks allowed), or a file path relative
-to `/ssl`. The key field is masked. An encrypted key must be PKCS#8
+and its private key. Paste each as PEM: the file as it is, from the
+`-----BEGIN` line to the `-----END` line (several blocks, e.g. a chain, are
+allowed). The field is a single line, not a multi-line text box, so the
+line breaks vanish when pasted; the add-on restores them. A file path
+relative to `/ssl` works too. The key field is masked. An encrypted key must be PKCS#8
 (`-----BEGIN ENCRYPTED PRIVATE KEY-----`; convert with `openssl pkcs8 -topk8`)
 when pasted into the form: the headers of a traditional encrypted key
 (`Proc-Type`, `DEK-Info`) cannot be restored once the line breaks are gone

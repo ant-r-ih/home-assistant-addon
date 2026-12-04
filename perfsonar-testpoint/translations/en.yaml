@@ -1,0 +1,85 @@
+configuration:
+  psconfig_host:
+    name: psConfig host
+    description: >-
+      Host serving the psConfig file (https://<host>/psconfig/psconfig.json),
+      usually the archive. Empty: no tests are scheduled.
+  syslog_target:
+    name: Syslog target
+    description: Optional host[:port] that receives the logs over UDP.
+  wifi_exporter:
+    name: Wi-Fi exporter
+    description: >-
+      SINDAN Wi-Fi neighbour scan as metrics (/share/sindan/metrics).
+      Settings: wifi_interface, wifi_interval.
+  wifi_interface:
+    name: Wi-Fi exporter interface
+    description: Interface that is scanned. Default wlan0.
+  wifi_interval:
+    name: Wi-Fi exporter interval
+    description: Seconds between scans (at least 60). Default 600.
+  push_agent:
+    name: Push metrics
+    description: >-
+      Push the host metrics to the archive's OpenSearch (for a host the archive
+      cannot reach). Needs push_url and push_meta_id.
+  push_url:
+    name: Push URL
+    description: OpenSearch of the archive, e.g. https://archive.example.org/opensearch
+  push_meta_id:
+    name: Push host id
+    description: Name of this host in the archive (meta.id).
+  push_user:
+    name: Push user
+    description: Write-only account of the archive.
+  push_password:
+    name: Push password
+  push_insecure:
+    name: Skip TLS verification
+    description: Do not verify the archive's certificate. Default on.
+  push_interval:
+    name: Push interval
+    description: Seconds between pushes (at least 10). Default 60.
+  wifi_link:
+    name: Wi-Fi measurement link
+    description: >-
+      Associate a Wi-Fi interface with EAP-TLS for measurements (never the
+      default route). Needs the SSID, identity, certificates and key below.
+  wifi_link_interface:
+    name: Wi-Fi link interface
+    description: >-
+      Default wlan0. Must not be the interface Home Assistant itself uses.
+  wifi_link_ssid:
+    name: Wi-Fi link SSID
+  wifi_link_identity:
+    name: EAP identity
+  wifi_link_ca_cert:
+    name: CA certificate (PEM)
+    description: >-
+      Paste the PEM file as it is, from the -----BEGIN line to the -----END
+      line. This field is a single line (Home Assistant has no multi-line text
+      box here), so the line breaks disappear when pasted; that is expected,
+      the add-on restores them. A path under /ssl works too.
+  wifi_link_client_cert:
+    name: Client certificate (PEM)
+    description: >-
+      Paste the PEM file as it is, from -----BEGIN to -----END; the line breaks
+      lost in this one-line field are restored. A path under /ssl works too.
+  wifi_link_private_key:
+    name: Private key (PEM)
+    description: >-
+      Paste the PEM key as it is, from -----BEGIN to -----END; the line breaks
+      lost in this one-line field are restored. An encrypted key must be
+      PKCS#8 (-----BEGIN ENCRYPTED PRIVATE KEY-----; openssl pkcs8 -topk8).
+      A path under /ssl works too.
+  wifi_link_private_key_password:
+    name: Private key password
+  wifi_link_domain_suffix_match:
+    name: RADIUS server name
+    description: Expected name of the RADIUS server certificate, e.g. radius.example.org
+  wifi_link_metric:
+    name: Route metric
+    description: Metric of the Wi-Fi link's routes (above the wired one). Default 600.
+  wifi_link_table:
+    name: Routing table
+    description: Table and rule priority of the source rule. Default 600.
