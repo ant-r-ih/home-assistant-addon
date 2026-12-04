@@ -15,7 +15,11 @@
 # handed back to NetworkManager.
 #
 # Settings come from /etc/default/wifi-link and the supplicant configuration
-# from /etc/wifi-link/wpa_supplicant.conf, both written by run.sh.
+# from /etc/wifi-link/wpa_supplicant.conf, both written by wifi-link-config.sh.
+#
+# The perfSONAR Testpoint and SINDAN Client add-ons have this same link: only
+# the add-on that released the interface hands it back (marker in its own
+# /data), so one with the link off never takes it from the other.
 set -u
 . /etc/default/wifi-link
 
@@ -43,10 +47,16 @@ nm_set_managed() {
     variant:boolean:"$1" >/dev/null 2>&1
 }
 
+# Marker: this add-on released the interface and has not handed it back.
+RELEASED=/data/wifi-link.released
+
 if [ "${WIFI_LINK:-false}" != "true" ]; then
-  # Hand the interface back in case an earlier run could not.
-  [ "$(nm_managed 2>/dev/null)" = "false" ] && nm_set_managed true &&
-    log "returned ${IFACE} to NetworkManager"
+  # Hand the interface back in case an earlier run of this add-on could not.
+  if [ -f "$RELEASED" ]; then
+    [ "$(nm_managed 2>/dev/null)" = "false" ] && nm_set_managed true &&
+      log "returned ${IFACE} to NetworkManager"
+    rm -f "$RELEASED"
+  fi
   log "disabled (wifi_link: false)"
   exit 0
 fi
@@ -67,6 +77,7 @@ cleanup() {
   wait 2>/dev/null
   interface="$IFACE" /usr/local/bin/wifi-link-udhcpc.sh deconfig
   if nm_set_managed true; then
+    rm -f "$RELEASED"
     log "returned ${IFACE} to NetworkManager"
   else
     log "could not return ${IFACE} to NetworkManager (it stays unmanaged until the host restarts)"
@@ -77,6 +88,7 @@ trap 'cleanup 0' TERM INT
 trap 'cleanup 1' EXIT
 
 if nm_set_managed false; then
+  echo "${IFACE}" > "$RELEASED"
   log "released ${IFACE} from NetworkManager"
 else
   log "warning: could not release ${IFACE} from NetworkManager (host_dbus?); its supplicant may interfere"

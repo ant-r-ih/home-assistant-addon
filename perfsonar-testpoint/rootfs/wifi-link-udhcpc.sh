@@ -12,7 +12,9 @@
 #   - an ARP filter (nftables table arp wifi_link): the Wi-Fi interface answers
 #     ARP only for its own address and the other interfaces not for it, the
 #     arp_ignore=1 behaviour (sysctls are read-only in the add-on).
-# DNS is not touched. The kernel can drop other interfaces' routes of the
+# DNS is not touched: the lease's name servers and the lease itself go to
+# $RESOLV_FILE (resolv.conf format) and $LEASE_FILE (dhcpcd -U format) when
+# set, for a client that measures on the link (SINDAN). The kernel can drop other interfaces' routes of the
 # same prefix when an address is removed, so routes not on $interface are
 # saved before an address change and put back after it.
 . /etc/default/wifi-link
@@ -35,7 +37,7 @@ drop_lease() {
   nft delete table arp wifi_link 2>/dev/null
   ip -4 addr flush dev "$interface" 2>/dev/null
   restore_routes "$saved"
-  rm -f "$STATE"
+  rm -f "$STATE" ${RESOLV_FILE:+"$RESOLV_FILE"} ${LEASE_FILE:+"$LEASE_FILE"}
   log "released ${old_ip} on ${interface}"
 }
 
@@ -83,7 +85,23 @@ case "$1" in
     arp_filter "$ip"
     restore_routes "$saved"
     printf 'old_ip=%s\nold_mask=%s\nold_router=%s\n' "$ip" "$mask" "$gw" > "$STATE"
-    log "$1: ${ip}/${mask} via ${gw:-none} on ${interface} (lease ${lease:-?}s, server ${serverid:-?}, dns ${dns:-none} not used)"
+    if [ -n "${RESOLV_FILE:-}" ]; then
+      { for d in $dns; do echo "nameserver $d"; done
+        [ -n "${domain:-}" ] && echo "search $domain"; } > "$RESOLV_FILE.tmp" &&
+        mv -f "$RESOLV_FILE.tmp" "$RESOLV_FILE"
+    fi
+    if [ -n "${LEASE_FILE:-}" ]; then
+      { echo "ip_address='$ip'"
+        echo "subnet_cidr='$mask'"
+        [ -n "${subnet:-}" ] && echo "subnet_mask='$subnet'"
+        [ -n "$gw" ] && echo "routers='$router'"
+        [ -n "${dns:-}" ] && echo "domain_name_servers='$dns'"
+        [ -n "${domain:-}" ] && echo "domain_name='$domain'"
+        [ -n "${lease:-}" ] && echo "dhcp_lease_time='$lease'"
+        [ -n "${serverid:-}" ] && echo "dhcp_server_identifier='$serverid'"
+      } > "$LEASE_FILE.tmp" && mv -f "$LEASE_FILE.tmp" "$LEASE_FILE"
+    fi
+    log "$1: ${ip}/${mask} via ${gw:-none} on ${interface} (lease ${lease:-?}s, server ${serverid:-?}, dns ${dns:-none}; host DNS unchanged)"
     ;;
   leasefail|nak)
     log "$1 on ${interface}${message:+: $message}"

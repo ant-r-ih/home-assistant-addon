@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# Measurement Wi-Fi link: settings from the add-on options.
+#
+# Shared by the perfSONAR Testpoint and SINDAN Client add-ons (keep the copies
+# identical). Reads /data/options.json (wifi_link*), writes
+# /etc/default/wifi-link and /etc/wifi-link/wpa_supplicant.conf for
+# wifi-link.sh, and logs one line. Exit 0 always: a bad option disables the
+# link with a log line, it does not stop the add-on.
+OPTIONS_FILE="${OPTIONS_FILE:-/data/options.json}"
+log() { echo "[wifi-link] $*"; }
+get_opt() {
+  local val
+  val="$(jq -r "${1} // empty" "${OPTIONS_FILE}" 2>/dev/null || true)"
+  if [ -z "${val}" ]; then echo "${2}"; else echo "${val}"; fi
+}
+
+# Settings for the supervisord program "wifi-link". The CA certificate, the
+# client certificate and the key are each given as PEM pasted into the option
+# (line breaks lost in the one-line form are restored by pem-normalize.py).
+# They are written to /etc/wifi-link (root only, in the container), as is the
+# supplicant configuration with the key password. Other values with a double quote or a newline cannot be written
+# into wpa_supplicant.conf and disable the link.
+WIFI_LINK="$(get_opt '.wifi_link' 'false')"
+WL_IFACE="$(get_opt '.wifi_link_interface' 'wlan0')"
+WL_SSID="$(get_opt '.wifi_link_ssid' '')"
+WL_IDENTITY="$(get_opt '.wifi_link_identity' '')"
+WL_CA="$(get_opt '.wifi_link_ca_cert' '')"
+WL_CERT="$(get_opt '.wifi_link_client_cert' '')"
+WL_KEY="$(get_opt '.wifi_link_private_key' '')"
+WL_KEYPW="$(get_opt '.wifi_link_private_key_password' '')"
+WL_DOMAIN="$(get_opt '.wifi_link_domain_suffix_match' '')"
+WL_METRIC="$(get_opt '.wifi_link_metric' '600')"
+WL_TABLE="$(get_opt '.wifi_link_table' '600')"
+{
+  printf 'WIFI_LINK=%q\n' "${WIFI_LINK}"
+  printf 'IFACE=%q\n' "${WL_IFACE}"
+  printf 'SSID=%q\n' "${WL_SSID}"
+  printf 'METRIC=%q\n' "${WL_METRIC}"
+  printf 'TABLE=%q\n' "${WL_TABLE}"
+  # DNS servers and the DHCPv4 lease of the link, for a client that measures
+  # on it (SINDAN: NAMESERVERS_FILE, DHCP4_LEASE_FILE). Written by
+  # wifi-link-udhcpc.sh, removed when the lease ends.
+  printf 'RESOLV_FILE=%q\n' /run/wifi-link/resolv.conf
+  printf 'LEASE_FILE=%q\n' /run/wifi-link/dhcp4.lease
+} > /etc/default/wifi-link
+install -d -m 700 /etc/wifi-link
+rm -f /etc/wifi-link/wpa_supplicant.conf /etc/wifi-link/*.pem
+
+# wl_material <var> <option> <value> <name>: sets <var> to the PEM file for
+# wpa_supplicant, or wl_err on a problem. The PEM in the value is written to
+# /etc/wifi-link/<name>.pem.
+wl_material() {
+  local var="$1" opt="$2" val="$3" name="$4" out rc
+  printf -v "$var" '%s' ""
+  case "$val" in
+    *-----BEGIN*)
+      out="/etc/wifi-link/${name}.pem"
+      ( umask 077; printf '%s' "$val" | python3 /usr/local/bin/pem-normalize.py > "$out" )
+      rc=$?
+      case "$rc" in
+        0) printf -v "$var" '%s' "$out" ;;
+        2) wl_err="${opt}: PEM with header lines lost its line breaks (use PKCS#8, or paste in YAML mode)" ;;
+        *) wl_err="${opt}: not a valid PEM block" ;;
+      esac
+      ;;
+    *)
+      wl_err="${opt}: not PEM (paste the file from -----BEGIN to -----END)"
+      ;;
+  esac
+}
+
+if [ "${WIFI_LINK}" = "true" ]; then
+  wl_err=""
+  nl=$'\n'
+  for v in "${WL_SSID}" "${WL_IDENTITY}" "${WL_KEYPW}" "${WL_DOMAIN}"; do
+    case "$v" in *\"*|*"${nl}"*) wl_err="a value contains a double quote or a newline" ;; esac
+  done
+  if [ -z "${WL_SSID}" ] || [ -z "${WL_IDENTITY}" ] || [ -z "${WL_CA}" ] || [ -z "${WL_CERT}" ] || [ -z "${WL_KEY}" ]; then
+    wl_err="wifi_link_ssid, _identity, _ca_cert, _client_cert and _private_key are required"
+  fi
+  if [ -z "${wl_err}" ]; then
+    wl_material WL_CA_PATH wifi_link_ca_cert "${WL_CA}" ca
+    wl_material WL_CERT_PATH wifi_link_client_cert "${WL_CERT}" client
+    wl_material WL_KEY_PATH wifi_link_private_key "${WL_KEY}" key
+  fi
+  for v in "${WL_CA_PATH:-}" "${WL_CERT_PATH:-}" "${WL_KEY_PATH:-}"; do
+    case "$v" in *\"*|*"${nl}"*) wl_err="a certificate path contains a double quote or a newline" ;; esac
+  done
+  if [ -n "${wl_err}" ]; then
+    log "wifi_link: ${wl_err}; link not started"
+  else
+    ( umask 077; {
+        echo "ctrl_interface=/run/wifi-link/ctrl"
+        echo "network={"
+        echo "    ssid=\"${WL_SSID}\""
+        echo "    key_mgmt=WPA-EAP"
+        echo "    eap=TLS"
+        echo "    identity=\"${WL_IDENTITY}\""
+        echo "    ca_cert=\"${WL_CA_PATH}\""
+        echo "    client_cert=\"${WL_CERT_PATH}\""
+        echo "    private_key=\"${WL_KEY_PATH}\""
+        if [ -n "${WL_KEYPW}" ]; then echo "    private_key_passwd=\"${WL_KEYPW}\""; fi
+        if [ -n "${WL_DOMAIN}" ]; then echo "    domain_suffix_match=\"${WL_DOMAIN}\""; fi
+        echo "}"
+      } > /etc/wifi-link/wpa_supplicant.conf )
+    log "wifi_link: ${WL_IFACE} -> '${WL_SSID}' as '${WL_IDENTITY}' (CA ${WL_CA_PATH}, cert ${WL_CERT_PATH}, key ${WL_KEY_PATH}, server name ${WL_DOMAIN:-not checked}), metric ${WL_METRIC}, table ${WL_TABLE}"
+  fi
+else
+  log "wifi_link=false"
+fi
+unset WL_KEYPW
+exit 0

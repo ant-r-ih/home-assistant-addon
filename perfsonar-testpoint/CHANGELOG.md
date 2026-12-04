@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.20
+
+- The Wi-Fi link scripts are shared with the SINDAN Client add-on (0.5.x):
+  the option handling moved from run.sh to wifi-link-config.sh, and the
+  DHCP client also writes the link's name servers and lease to
+  /run/wifi-link (for SINDAN; unused here).
+- Only the add-on that released the interface from NetworkManager hands it
+  back (marker in /data): with the link off, this add-on no longer takes the
+  interface from a SINDAN Client add-on that uses it.
+
 ## 0.1.19
 
 - Wi-Fi link: the CA certificate, client certificate and key are pasted PEM

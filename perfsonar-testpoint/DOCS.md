@@ -92,6 +92,10 @@ The push mode is a stopgap until perfSONAR itself can push host metrics
 
 ## Measurement Wi-Fi link (EAP-TLS)
 
+The SINDAN Client add-on has the same link (same scripts), for SINDAN to
+diagnose it. Switch the link on in only one of the two for an interface;
+only the add-on that took the interface from NetworkManager hands it back.
+
 With `wifi_link: true` the supervisord program `wifi-link` associates
 `wifi_link_interface` with an 802.1X network using EAP-TLS, for measurements
 over Wi-Fi (for example SINDAN's speedtest bound to that interface). The wired
