@@ -75,6 +75,9 @@ RUN apt-get update \
 #    since the Home Assistant OS supplicant has no EAP.
 
 ARG SINDAN_REF=e0d9fbc907fd39e6af023c4808c81b25f5e20aca
+# metrics_push_agent.py with document mode (raw speedtests), pinned apart
+# from the Wi-Fi exporter.
+ARG SINDAN_AGENT_REF=e8ad8dfa438ef436030dd9d66c46f033f1f34995
 
 RUN apt-get update \
     && apt-get install -y iw wpasupplicant udhcpc nftables dbus \
@@ -86,17 +89,21 @@ RUN mkdir -p /opt/sindan /var/lib/prometheus/node-exporter \
        | tar -xz -C /opt/sindan --strip-components=2 \
            sindan-client-${SINDAN_REF}/linux/sindan_exporter.sh \
            sindan-client-${SINDAN_REF}/linux/sindan_func1.sh \
-           sindan-client-${SINDAN_REF}/linux/metrics_push_agent.py
+    && curl -fsSL https://github.com/ikob/sindan-client/archive/${SINDAN_AGENT_REF}.tar.gz \
+       | tar -xz -C /opt/sindan --strip-components=2 \
+           sindan-client-${SINDAN_AGENT_REF}/linux/metrics_push_agent.py
 
 COPY rootfs/node-exporter.sh /usr/local/bin/node-exporter.sh
 COPY rootfs/sindan-exporter-loop.sh /usr/local/bin/sindan-exporter-loop.sh
 COPY rootfs/metrics-push-agent.sh /usr/local/bin/metrics-push-agent.sh
+COPY rootfs/speedtest-push.sh /usr/local/bin/speedtest-push.sh
 COPY rootfs/wifi-link.sh /usr/local/bin/wifi-link.sh
 COPY rootfs/wifi-link-udhcpc.sh /usr/local/bin/wifi-link-udhcpc.sh
 COPY rootfs/pem-normalize.py /usr/local/bin/pem-normalize.py
 COPY rootfs/wifi-link-config.sh /usr/local/bin/wifi-link-config.sh
 RUN chmod +x /usr/local/bin/node-exporter.sh /usr/local/bin/sindan-exporter-loop.sh \
-             /usr/local/bin/metrics-push-agent.sh /usr/local/bin/wifi-link.sh \
+             /usr/local/bin/metrics-push-agent.sh /usr/local/bin/speedtest-push.sh \
+             /usr/local/bin/wifi-link.sh \
              /usr/local/bin/wifi-link-udhcpc.sh /usr/local/bin/pem-normalize.py \
              /usr/local/bin/wifi-link-config.sh
 

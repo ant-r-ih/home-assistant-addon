@@ -199,6 +199,17 @@ certificate.
 
 Seconds between pushes (default `60`, minimum `10`).
 
+### `speedtest_push`
+
+`true` (default) ships the SINDAN Client add-on's raw speedtests
+(`/share/sindan/speedtest-raw`, one JSON file per test, failed attempts too)
+to the archive's `sindan_speedtest_raw`, each file once, in test order (the
+supervisord program `speedtest-push`, SINDAN's `metrics_push_agent.py` in
+document mode). It uses `push_url`, `push_meta_id`, `push_user` /
+`push_password` and `push_insecure`, also when `push_agent` is off: the
+archive can pull host metrics, but not the speedtests. The archive's SINDAN
+speedtest dashboards and alerts read them.
+
 ### Wi-Fi link settings
 
 The main settings are `wifi_link` (on/off), **Security**

@@ -121,6 +121,8 @@ PUSH_PASSWORD="$(get_opt '.push_password' '')"
 # Not get_opt: "// empty" would turn an explicit false into the default true.
 PUSH_INSECURE="$(jq -r '.push_insecure | if . == null then true else . end' "${OPTIONS_FILE}" 2>/dev/null || echo true)"
 PUSH_INTERVAL="$(get_opt '.push_interval' '60')"
+# (get_opt reads false as unset)
+PUSH_SPEEDTEST="$(jq -r '.speedtest_push | if . == null then true else . end' "${OPTIONS_FILE}" 2>/dev/null || echo true)"
 {
   printf 'PUSH_AGENT=%q\n' "${PUSH_AGENT}"
   printf 'PUSH_SCRAPE_URL=%q\n' "http://localhost:9100/metrics"
@@ -129,12 +131,15 @@ PUSH_INTERVAL="$(get_opt '.push_interval' '60')"
   printf 'PUSH_OS_INSECURE=%q\n' "$([ "${PUSH_INSECURE}" = "true" ] && echo yes || echo no)"
   printf 'PUSH_INTERVAL=%q\n' "${PUSH_INTERVAL}"
   printf 'PUSH_SPOOL_DIR=%q\n' "/data/metrics-push-spool"
+  printf 'PUSH_SPEEDTEST=%q\n' "${PUSH_SPEEDTEST}"
+  printf 'PUSH_DOC_DIR=%q\n' "/share/sindan/speedtest-raw"
 } > /etc/default/metrics-push-agent
 install -d -m 700 /etc/metrics-push-agent
 # Empty when no user is set: the agent then sends no Authorization header.
 ( umask 077; { [ -n "${PUSH_USER}" ] && printf '%s:%s\n' "${PUSH_USER}" "${PUSH_PASSWORD}"; true; } \
     > /etc/metrics-push-agent/auth )
 unset PUSH_PASSWORD
+log "speedtest_push=${PUSH_SPEEDTEST} (/share/sindan/speedtest-raw -> sindan_speedtest_raw)"
 log "push_agent=${PUSH_AGENT} (${PUSH_URL:-<no url>} as '${PUSH_META_ID:-<no id>}', user '${PUSH_USER:-<none>}', every ${PUSH_INTERVAL}s)"
 
 # --- measurement Wi-Fi link (EAP-TLS) --------------------------------------

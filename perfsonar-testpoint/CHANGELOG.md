@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.25
+
+- `speedtest_push` (default on): the supervisord program `speedtest-push`
+  ships the SINDAN Client add-on's raw speedtests (0.7.0,
+  `/share/sindan/speedtest-raw`) to the archive's `sindan_speedtest_raw`
+  with the push settings (`push_url`, `push_meta_id`, push account), also
+  when `push_agent` is off. The speedtest is no longer a textfile metric.
+- metrics_push_agent.py from sindan-client e8ad8df (document mode); the
+  Wi-Fi exporter stays at e0d9fbc.
+
 ## 0.1.24
 
 - Wi-Fi link settings in collapsible sections: Security (radio buttons

@@ -40,6 +40,12 @@ configuration:
   push_interval:
     name: Push interval
     description: Seconds between pushes (at least 10). Default 60.
+  speedtest_push:
+    name: Push speedtests
+    description: >-
+      Send the SINDAN Client add-on's raw speedtests (/share/sindan/speedtest-raw)
+      to the archive (sindan_speedtest_raw), also when Push metrics is off.
+      Needs push_url, push_meta_id and the push account.
   wifi_link:
     name: Wi-Fi measurement link
     description: >-
